@@ -1,17 +1,15 @@
-# Quản lý Miyako: Cloudflare Worker + D1
+# Quản lý Miyako
 
-Doanh thu 4 nhóm, cost, tồn kho, nhập hàng, đếm kho, loss và định lượng. Tự lấy hóa đơn CukCuk mỗi 30 phút. Không cần Supabase.
+ERP nhà hàng chạy hoàn toàn trên Cloudflare: Worker + D1, giao diện React. Không dùng Supabase.
 
-## Cài đặt
-1. Cloudflare → **Workers & Pages → Create → nối GitHub**, chọn repo này, nhánh `miyako-d1`. Tên Worker: `miyako`. Deploy command: `npx wrangler deploy`. Không cần build command.
-2. Lần deploy đầu tự tạo cơ sở dữ liệu D1 `miyako`. Nếu không tự tạo: tạo D1 tên `miyako` rồi gắn vào Worker với tên biến `DB`.
-3. **Settings → Variables and Secrets**, thêm dạng Secret:
-   - `PAGE_PASSWORD`: mật khẩu chủ, xem tất cả
-   - `KITCHEN_PASSWORD`: mật khẩu bếp, chỉ nhập hàng, đếm kho và xem tồn, không thấy tiền
-   - `CUKCUK_APPID`, `CUKCUK_DOMAIN`, `CUKCUK_SECRET`: lấy từ CukCuk hoặc MISA
-4. Mở trang, vào **Định lượng**, nạp file `du-lieu-miyako.json` một lần.
+- `worker/`: máy chủ. `lib.js` khai báo bảng, `cukcuk.js` lấy hóa đơn, `calc.js` tính kho và lãi lỗ, `buy.js` mua hàng và công nợ, `people.js` nhân sự và chi phí, `kitchen.js` kho và món, `report.js` báo cáo và Telegram, `ai.js` đọc hóa đơn và hỏi đáp.
+- `web/`: mã giao diện. Sửa xong chạy `cd web && npm install && npx vite build`, kết quả ghi vào `public/` và phải commit cùng.
+- `public/`: giao diện đã dựng.
 
-Không đưa khóa, mật khẩu hay file `du-lieu-miyako.json` (có giá cost) lên GitHub.
+## Triển khai
+Đẩy lên nhánh `miyako-d1` là Cloudflare tự triển khai (`npx wrangler deploy`). Secret đặt trên Cloudflare: `PAGE_PASSWORD` (chủ), `KITCHEN_PASSWORD` (bếp, không bắt buộc), `CUKCUK_APPID`, `CUKCUK_DOMAIN`, `CUKCUK_SECRET`. Mã Telegram và khóa AI nhập trong mục Cài đặt, lưu ở D1 và không hiện lại.
 
-## Sửa mã
-Sửa `src.js` và `page.html`, chạy `python3 build.py` để tạo `worker.js`, rồi `node test.mjs` (cần `npm i miniflare` và file dữ liệu).
+## Quy tắc
+- D1 đang giữ dữ liệu thật: chỉ thêm bảng, thêm cột rồi tăng `VERSION` trong `lib.js`. Không xóa, không đổi tên.
+- Gói miễn phí giới hạn 50 truy vấn mỗi lượt gọi. Ghi nhiều dòng thì dùng `json_each`.
+- Repo công khai: không commit giá nhập, cost, khóa.

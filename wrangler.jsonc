@@ -1,11 +1,14 @@
 {
   "name": "miyako",
-  "main": "worker.js",
+  "main": "worker/index.js",
   "compatibility_date": "2026-01-01",
   "workers_dev": true,
   "routes": [{ "pattern": "admin.miyakokoro.com", "custom_domain": true }],
-  "triggers": { "crons": ["*/30 * * * *"] },
+  // Phút 0 và 30: lấy hóa đơn CukCuk. Phút 15: chốt cost cuối ngày và gửi Telegram.
+  "triggers": { "crons": ["*/30 * * * *", "15 * * * *"] },
+  "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   "d1_databases": [{ "binding": "DB", "database_name": "miyako" }],
+  "ai": { "binding": "AI" },
   "keep_vars": true,
   "observability": { "enabled": true }
 }

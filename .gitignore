@@ -1,6 +1,7 @@
-du-lieu-miyako.json
-seed.py
-node_modules
+node_modules/
 .wrangler/
 .dev.vars
-shot.py
+*.json.bak
+du-lieu-miyako.json
+seed.py
+test.mjs
