@@ -3,6 +3,7 @@
   "main": "worker.js",
   "compatibility_date": "2026-01-01",
   "workers_dev": true,
+  "routes": [{ "pattern": "quanly.miyakokoro.com", "custom_domain": true }],
   "triggers": { "crons": ["*/30 * * * *"] },
   "d1_databases": [{ "binding": "DB", "database_name": "miyako" }],
   "keep_vars": true,
