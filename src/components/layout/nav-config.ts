@@ -108,6 +108,7 @@ export const NAV_GROUPS: NavGroup[] = [
         href: "/reports/daily",
         icon: BarChart3,
         children: [
+          { title: "Doanh thu theo nhóm", href: "/reports/channels" },
           { title: "Tiêu hao & Lỗ lãi ngày", href: "/reports/daily" },
           { title: "Báo cáo P&L (Tháng/Quý)", href: "/reports/pnl", allowedRoles: ["owner"] },
         ],

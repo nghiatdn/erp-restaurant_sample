@@ -11,10 +11,12 @@ import {
 import { OrdersTable } from "@/components/orders/orders-table";
 import { OrdersDateFilter } from "@/components/orders/orders-date-filter";
 import { OrdersTrashView } from "@/components/orders/orders-trash-view";
+import { CukcukSyncButton } from "@/components/orders/cukcuk-sync-button";
 import { MisaImportDialog } from "@/components/orders/misa-import-dialog";
 import { EmptyState, PageHeader, StatCard } from "@/components/shared";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
+import { requireAuth } from "@/lib/auth";
 import { formatDate, formatNumber, formatPercent, formatVND } from "@/lib/format";
 import type { OrderStatus } from "@/types/restaurant";
 
@@ -31,6 +33,7 @@ export default async function OrdersPage({
 }: {
   searchParams: Promise<{ [key: string]: string | string[] | undefined }>;
 }) {
+  const { authorized: canSync } = await requireAuth(["owner", "manager"]);
   const params = await searchParams;
   const tabParam = first(params.tab) || "list";
   const statusParam = first(params.status);
@@ -67,6 +70,7 @@ export default async function OrdersPage({
         description="Lịch sử hóa đơn, bàn, hình thức thanh toán và giá vốn (COGS) thực tế tại thời điểm bán."
         actions={
           <div className="flex flex-wrap items-center gap-2">
+            {canSync && <CukcukSyncButton />}
             <MisaImportDialog />
             <Button asChild size="sm">
               <Link href="/orders/new">

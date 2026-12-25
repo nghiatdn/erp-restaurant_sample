@@ -125,6 +125,47 @@ export type Database = {
           },
         ]
       }
+      cukcuk_invoices: {
+        Row: {
+          last_error: string | null
+          order_id: string | null
+          ref_id: string
+          ref_no: string | null
+          signature: string
+          status: string
+          synced_at: string
+          total_amount: number
+        }
+        Insert: {
+          last_error?: string | null
+          order_id?: string | null
+          ref_id: string
+          ref_no?: string | null
+          signature: string
+          status: string
+          synced_at?: string
+          total_amount?: number
+        }
+        Update: {
+          last_error?: string | null
+          order_id?: string | null
+          ref_id?: string
+          ref_no?: string | null
+          signature?: string
+          status?: string
+          synced_at?: string
+          total_amount?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cukcuk_invoices_order_id_fkey"
+            columns: ["order_id"]
+            isOneToOne: false
+            referencedRelation: "orders"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       employees: {
         Row: {
           allowance: number
@@ -519,6 +560,7 @@ export type Database = {
       }
       order_items: {
         Row: {
+          channel: string | null
           cogs_amount: number
           created_at: string
           id: string
@@ -527,9 +569,11 @@ export type Database = {
           menu_item_name: string
           order_id: string
           quantity: number
+          tax_amount: number
           unit_price: number
         }
         Insert: {
+          channel?: string | null
           cogs_amount?: number
           created_at?: string
           id?: string
@@ -538,9 +582,11 @@ export type Database = {
           menu_item_name: string
           order_id: string
           quantity: number
+          tax_amount?: number
           unit_price: number
         }
         Update: {
+          channel?: string | null
           cogs_amount?: number
           created_at?: string
           id?: string
@@ -549,6 +595,7 @@ export type Database = {
           menu_item_name?: string
           order_id?: string
           quantity?: number
+          tax_amount?: number
           unit_price?: number
         }
         Relationships: [
@@ -1545,6 +1592,8 @@ export type Database = {
         }
         Returns: string
       }
+      cukcuk_pending: { Args: { p_heads: Json }; Returns: string[] }
+      cukcuk_sync_state: { Args: { p_patch?: Json }; Returns: Json }
       current_user_role: {
         Args: never
         Returns: Database["public"]["Enums"]["user_role"]
@@ -1614,6 +1663,17 @@ export type Database = {
         }[]
       }
       internal_unlocked: { Args: { p_flag: string }; Returns: boolean }
+      get_sales_by_channel: {
+        Args: { p_end: string; p_start: string }
+        Returns: {
+          channel: string
+          cogs: number
+          costed_net: number
+          gross: number
+          net: number
+          sale_date: string
+        }[]
+      }
       is_manager: { Args: never; Returns: boolean }
       local_day_start: { Args: { p_date: string }; Returns: string }
       local_today: { Args: never; Returns: string }
@@ -1650,6 +1710,12 @@ export type Database = {
         Returns: string
       }
       reopen_payroll: { Args: { p_period_id: string }; Returns: undefined }
+      sales_channel: {
+        Args: { p_category: string; p_group: string; p_name: string }
+        Returns: string
+      }
+      sync_cukcuk_invoice: { Args: { p: Json }; Returns: string }
+      sync_cukcuk_invoices: { Args: { p_invoices: Json }; Returns: Json }
       to_local_date: { Args: { p_ts: string }; Returns: string }
     }
     Enums: {

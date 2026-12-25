@@ -435,6 +435,16 @@ everywhere — the defaults of `purchase_orders.order_date`, `supplier_payments.
 
 ---
 
+### `sync_cukcuk_invoices(p_invoices jsonb)` → `{counts, errors}` (owner/manager, service_role)
+Ghi hóa đơn CukCuk thành `orders`/`order_items` với **giá và thuế thật trên hóa đơn** (khác `create_order`, vốn lấy `menu_items.selling_price`).
+Bảng `cukcuk_invoices` (khóa `ref_id`) chống trùng; hóa đơn đổi `signature` → hủy đơn cũ, hoàn kho, tạo đơn mới; hóa đơn hủy → hủy đơn ERP.
+Đơn đã nhập từ Excel (`note` có `[MISA: số]`) được nối vào, không tạo lại. Đơn bị người dùng hủy/xóa trong ERP không bị tạo lại.
+Hàng đã bán thật nên RPC cho phép âm kho trong giao dịch của nó, không đổi `allow_negative_stock`. Một hóa đơn lỗi được ghi `status = 'error'` và thử lại lượt sau.
+Phụ trợ: `cukcuk_pending(p_heads)`, `cukcuk_sync_state(p_patch)` (lưu ở `app_settings.cukcuk_sync`).
+
+### `get_sales_by_channel(p_start, p_end)` → `sale_date, channel, gross, net, cogs, costed_net`
+Nhóm = `order_items.channel`, hoặc `sales_channel(tên, nhóm, danh mục)` với đơn cũ. Trang: `/reports/channels`.
+
 ## 6. Views (all `security_invoker`; read with `.from("v_…")`)
 
 ### `v_recipe_costs` — one row per recipe line, live cost (`/menu/[id]` BOM editor)

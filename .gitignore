@@ -54,3 +54,6 @@ playwright-report
 *.jpeg
 *.png
 !public/**
+
+# Cloudflare wrangler
+.wrangler/

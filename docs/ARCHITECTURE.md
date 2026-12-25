@@ -63,6 +63,7 @@ scripts/db-test.sh                      Chạy migration+seed+tests trên Docker
 | `/payroll/[id]` | Bảng lương chi tiết: tính, chỉnh thưởng/phạt/tạm ứng, chốt, chi trả | hr |
 | `/expenses` | Chi phí vận hành (hóa đơn, trạng thái, hình thức) | expenses |
 | `/expenses/categories` | Danh mục chi phí | expenses |
+| `/reports/channels` | Doanh thu và % cost theo nhóm: omakase, takeaway, à la carte, đồ uống | reports |
 | `/reports/pnl` | Báo cáo P&L theo tháng/quý + biểu đồ Recharts | reports |
 
 ## 4. Quy ước code

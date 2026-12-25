@@ -20,6 +20,7 @@ const ROUTES = [
   "/expenses",
   "/expenses/categories",
   "/reports/pnl",
+  "/reports/channels",
 ];
 
 function collectErrors(page: Page): string[] {
