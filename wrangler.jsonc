@@ -1,0 +1,16 @@
+{
+  // Một Worker chạy cả trang ERP lẫn việc lấy hóa đơn CukCuk mỗi 30 phút.
+  // KHÔNG ghi khóa vào file này. Khóa đặt trên Cloudflare, xem docs/SETUP.md.
+  "name": "miyako-erp",
+  "main": "cloudflare/worker.ts",
+  "compatibility_date": "2026-01-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "assets": { "directory": ".open-next/assets", "binding": "ASSETS" },
+  "triggers": { "crons": ["*/30 * * * *"] },
+  "vars": { "CUKCUK_START_DATE": "2026-12-01" },
+  // Giữ các biến đã nhập trên trang Cloudflare khi deploy lại.
+  "keep_vars": true,
+  // Tắt để script đổi giao diện sáng/tối (next-themes) chạy được trên trình duyệt.
+  "keep_names": false,
+  "observability": { "enabled": true }
+}

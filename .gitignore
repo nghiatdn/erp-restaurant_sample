@@ -57,3 +57,5 @@ playwright-report
 
 # Cloudflare wrangler
 .wrangler/
+.open-next/
+.dev.vars

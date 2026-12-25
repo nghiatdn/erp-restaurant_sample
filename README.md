@@ -7,7 +7,10 @@ Spec nghiệp vụ gốc: [docs/restaurant_erp_prompt.md](docs/restaurant_erp_pr
 ## Stack
 Next.js 15 (App Router, Server Actions, React 19) · TypeScript strict · Supabase (PostgreSQL + RLS + Triggers + RPC) · Tailwind v4 + shadcn/ui · TanStack Table v8 · Recharts · React Hook Form + Zod.
 
-## Chạy nhanh với Supabase Cloud
+## Cài hệ thống thật (Supabase + Cloudflare)
+Xem [docs/SETUP.md](docs/SETUP.md).
+
+## Chạy nhanh với Supabase Cloud (dữ liệu mẫu, chỉ để thử)
 1. Tạo project tại https://supabase.com, mở **SQL Editor** và chạy lần lượt:
    - `supabase/migrations/20260911000000_init.sql` (bảng, trigger, view, RPC, RLS)
    - `supabase/seed.sql` (dữ liệu mẫu + tài khoản demo)

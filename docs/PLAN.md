@@ -275,3 +275,8 @@ Nếu không có phản hồi, thực hiện theo cột "Đề xuất".
 - [ ] Trang mới có: loading, empty-state, xử lý `notFound`, tiêu đề tiếng Việt, responsive, dark mode.
 - [ ] Thay đổi DB đi kèm: migration mới + test SQL + `db:types` + `db:doc` + cập nhật DATABASE.md.
 - [ ] Commit message theo module: `feat(purchases): …`, `fix(db): …`, `docs: …`.
+
+## 7. Triển khai Cloudflare (2026-12-25)
+- Next.js 15.5.25 → 15.5.31: bản vá tối thiểu mà `@opennextjs/cloudflare` yêu cầu.
+- Thêm `@opennextjs/cloudflare`, `wrangler`; một Worker chạy cả trang và lịch đồng bộ CukCuk.
+- Chưa chạy `db:test:real` (cần image Supabase) cho migration `20261225000000_cukcuk_sync.sql`.
