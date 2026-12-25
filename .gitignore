@@ -1,0 +1,6 @@
+du-lieu-miyako.json
+seed.py
+node_modules
+.wrangler/
+.dev.vars
+shot.py
