@@ -137,12 +137,13 @@ const SOLD = `i.status IN (1,2,3) AND i.need=0`;
 
 async function data(env, month) {
   const db = env.DB;
-  const [a, b, c] = await db.batch([
+  const [a, b, c, w] = await db.batch([
     db.prepare(`SELECT i.day d,l.ch c,l.name n,l.k k,l.unit u,SUM(l.qty) q,SUM(l.gross) g,SUM(l.net) t,c.unit_cost+COALESCE(x.d,0) p FROM line l JOIN inv i ON i.id=l.inv LEFT JOIN cost c ON c.k=l.k LEFT JOIN (${DELTA}) x ON x.k=l.k WHERE i.status IN (1,2,3) AND i.need=0 AND i.day LIKE ? GROUP BY i.day,l.ch,l.k`).bind(month + '-%'),
     db.prepare(`SELECT day d,SUM(total) g,COUNT(*) n,SUM(CASE WHEN need=1 THEN total ELSE 0 END) w,SUM(CASE WHEN need=0 THEN warn ELSE 0 END) r FROM inv WHERE status IN (1,2,3) AND day LIKE ? GROUP BY day`).bind(month + '-%'),
     db.prepare(`SELECT k,v FROM meta`),
+    db.prepare(`SELECT no,day d,total FROM inv WHERE warn=1 AND need=0 AND status IN (1,2,3) AND day LIKE ? ORDER BY day LIMIT 50`).bind(month + '-%'),
   ]);
-  return { rows: a.results, days: b.results, meta: Object.fromEntries(c.results.map(r => [r.k, r.v])), today: vnNow().slice(0, 10), start: START };
+  return { rows: a.results, days: b.results, warns: w.results, meta: Object.fromEntries(c.results.map(r => [r.k, r.v])), today: vnNow().slice(0, 10), start: START };
 }
 
 /* ---------- Kho & loss ----------
