@@ -5,9 +5,8 @@
   "workers_dev": true,
   "routes": [{ "pattern": "admin.miyakokoro.com", "custom_domain": true }],
   // Giờ ở đây là UTC, Việt Nam cộng 7. Lấy hóa đơn CukCuk lúc 12, 14, 19, 21, 23 giờ.
-  // Mỗi mốc chạy 3 lượt (phút 0, 5, 10) vì mỗi lượt chỉ lấy chi tiết tối đa 10 hóa đơn.
   // Phút 15 từ 20 giờ đến 23 giờ: chốt cost cuối ngày và gửi Telegram.
-  "triggers": { "crons": ["0,5,10 5,7,12,14,16 * * *", "15 13-16 * * *"] },
+  "triggers": { "crons": ["0 5,7,12,14,16 * * *", "15 13-16 * * *"] },
   "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   "d1_databases": [{ "binding": "DB", "database_name": "miyako" }],
   "ai": { "binding": "AI" },
