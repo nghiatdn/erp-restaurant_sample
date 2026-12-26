@@ -1,5 +1,5 @@
 // Bảng điều khiển, báo cáo ngày, Telegram, chốt cost cuối ngày.
-import { Bad, LIVE, SOLD, START, all, one, today, vnNow, shift, getMeta, setMeta } from './lib.js';
+import { Bad, LIVE, SOLD, START, all, one, today, vnNow, shift, getMeta, setMeta, groupNames } from './lib.js';
 import { pnl, stock } from './calc.js';
 const daysIn = m => new Date(Date.UTC(+m.slice(0, 4), +m.slice(5, 7), 0)).getUTCDate();
 
@@ -39,10 +39,10 @@ export async function dash(env, u) {
 
 const h = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'), vnd = n => Math.round(n).toLocaleString('vi-VN') + ' đ', pc = (a, b) => b ? (a / b * 100).toFixed(1).replace('.', ',') + '%' : '–';
 export async function report(env, d) {
-  const r = await daily(env, d), x = r.sum, N = { O: 'Omakase', T: 'Takeaway', A: 'À la carte', U: 'Đồ uống', X: 'Chưa rõ' }, f = x.net ? x.food / x.net * 100 : 0;
+  const r = await daily(env, d), x = r.sum, N = await groupNames(env.DB), f = x.net ? x.food / x.net * 100 : 0;
   return [`<b>Miyako, ngày ${d.slice(8)}/${d.slice(5, 7)}/${d.slice(0, 4)}</b>`, '',
     `Doanh thu: <b>${vnd(x.gross)}</b>`, `Hóa đơn: ${x.n}, trung bình ${vnd(x.n ? x.gross / x.n : 0)}`,
-    ...Object.entries(x.ch).sort((a, b) => b[1].net - a[1].net).map(([k, c]) => `  ${N[k]}: ${vnd(c.net)} (${pc(c.net, x.net)}), cost ${pc(c.cogs, c.covered)}`), '',
+    ...Object.entries(x.ch).sort((a, b) => b[1].net - a[1].net).map(([k, c]) => `  ${h(N[k] || 'Khác')}: ${vnd(c.net)} (${pc(c.net, x.net)}), cost ${pc(c.cogs, c.covered)}`), '',
     `Cost hàng bán: ${vnd(x.cogs + x.guess)}`, `Hủy hàng: ${vnd(x.waste)}`, `<b>Tỷ lệ cost: ${f.toFixed(1).replace('.', ',')}%</b> (${f <= 30 ? 'tốt' : f <= 35 ? 'đạt' : f <= 40 ? 'hơi cao' : 'cao'})`,
     `Lãi gộp: ${vnd(x.gp)}`, `Nhân công${x.wageBy === 'chia_deu' ? ' (chia đều tháng)' : ''}: ${vnd(x.wage)}`, `Chi phí khác: ${vnd(x.fixed + x.variable)}`, `<b>Lãi tạm tính: ${vnd(x.op)}</b>`,
     ...(x.wait ? ['', `Còn ${vnd(x.wait)} chưa lấy xong chi tiết món.`] : []),

@@ -65,11 +65,13 @@ const TABLES = [
   `try(ip TEXT PRIMARY KEY, n INTEGER, at INTEGER)`,
   `sec(k TEXT PRIMARY KEY, v TEXT)`,
   `log(id INTEGER PRIMARY KEY, at TEXT, who TEXT, act TEXT, what TEXT)`,
+  `sgrp(id TEXT PRIMARY KEY, name TEXT UNIQUE, color INTEGER, ord INTEGER)`,
 ];
 const INDEX = ['inv_day ON inv(day)', 'line_inv ON line(inv)', 'mv_day ON mv(day)', 'mv_ing ON mv(ing,day)', 'pl_po ON pl(po)', 'po_sup ON po(sup,day)', 'alloc_po ON alloc(po)'];
-const COLS = { mv: ['pl INTEGER'], ing: ['cat TEXT', 'min REAL', 'off INTEGER'] };
+const COLS = { mv: ['pl INTEGER'], ing: ['cat TEXT', 'min REAL', 'off INTEGER'], line: ['ch0 TEXT'], dish: ['grp TEXT'] };
+const GROUPS = [['O', 'Omakase', 0, 1], ['T', 'Takeaway', 1, 2], ['A', 'À la carte', 2, 3], ['U', 'Đồ uống', 3, 4]];
 const XC = [['Mặt bằng', 'fixed'], ['Điện', 'variable'], ['Nước', 'variable'], ['Gas', 'variable'], ['Marketing', 'variable'], ['Sửa chữa', 'variable'], ['Bảo trì', 'fixed'], ['Khấu hao', 'fixed'], ['Phần mềm', 'fixed'], ['Khác', 'variable']];
-const VERSION = '2';
+const VERSION = '3';
 let ready = false;
 export async function init(db) {
   if (ready) return;
@@ -79,6 +81,7 @@ export async function init(db) {
   for (const [t, cols] of Object.entries(COLS)) for (const c of cols) if (!has.has(`${t}.${c.split(' ')[0]}`)) await db.prepare(`ALTER TABLE ${t} ADD COLUMN ${c}`).run().catch(e => { if (!/duplicate column/i.test(e.message)) throw e; });
   await db.batch([
     db.prepare(`INSERT OR IGNORE INTO xc(name,kind) SELECT ${J(0)},${J(1)} FROM json_each(?)`).bind(JSON.stringify(XC)),
+    db.prepare(`INSERT OR IGNORE INTO sgrp SELECT ${J(0)},${J(1)},${J(2)},${J(3)} FROM json_each(?)`).bind(JSON.stringify(GROUPS)),
     db.prepare(`INSERT OR REPLACE INTO meta VALUES('schema',?)`).bind(VERSION),
   ]);
   ready = true;
@@ -88,3 +91,14 @@ export const setMeta = (db, o) => db.prepare(`INSERT OR REPLACE INTO meta SELECT
 export const getMeta = async db => Object.fromEntries((await db.prepare('SELECT k,v FROM meta').all()).results.map(r => [r.k, r.v]));
 export const all = async (db, sql, ...b) => (await db.prepare(sql).bind(...b).all()).results;
 export const one = (db, sql, ...b) => db.prepare(sql).bind(...b).first();
+
+/* Nhóm món. Bốn nhóm gốc O, T, A, U tự xếp theo tên món và loại đơn (ch0). Món được chọn nhóm bằng tay thì luôn theo nhóm đó (ch). */
+export const BASE = ['O', 'T', 'A', 'U'];
+export const groups = db => all(db, 'SELECT id,name,color FROM sgrp ORDER BY ord,id');
+export const groupNames = async db => ({ ...Object.fromEntries((await groups(db)).map(g => [g.id, g.name])), X: 'Chưa rõ món' });
+export const manual = async db => new Map((await all(db, 'SELECT k,grp FROM dish WHERE grp IS NOT NULL')).map(r => [r.k, r.grp]));
+export const PUTLINE = `INSERT INTO line(inv,k,name,unit,ch,qty,gross,net,ch0) SELECT ${[0, 1, 2, 3, 4, 5, 6, 7, 8].map(J).join(',')} FROM json_each(?)`;
+/* L = [[k, tên, nhóm hoặc null]]; null là trả về tự xếp. */
+export const setGroup = (db, L) => { const j = JSON.stringify(L); return [
+  db.prepare(`INSERT INTO dish(k,name,grp) SELECT ${J(0)},${J(1)},${J(2)} FROM json_each(?) WHERE true ON CONFLICT(k) DO UPDATE SET grp=excluded.grp`).bind(j),
+  db.prepare(`UPDATE line SET ch0=COALESCE(ch0,ch),ch=COALESCE((SELECT ${J(2)} FROM json_each(?1) WHERE ${J(0)}=line.k),ch0,ch) WHERE k IN (SELECT ${J(0)} FROM json_each(?1))`).bind(j)]; };

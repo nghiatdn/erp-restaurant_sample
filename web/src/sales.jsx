@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { RefreshCw, Send } from 'lucide-react';
-import { AddBtn, Badge, CH, Card, DayChart, DayPick, Dot, Empty, F, HBars, Load, Modal, MonthPick, Note, Page, Seg, Stats, Table, api, dec, dm, dmy, go, money, mth, nf, norm, pc, qty, say, sure, take, today, tr, useApi, useForm, useMonth, useRun, vnd, when } from './ui.jsx';
+import { AddBtn, Badge, CH, Card, DayChart, DayPick, Dot, Empty, F, HBars, Load, Modal, MonthPick, Note, Page, Seg, Stats, Table, api, dec, dm, dmy, go, grpOpts, ids, money, mth, nf, norm, pc, qty, say, sure, take, today, tr, useApi, useForm, useMonth, useRun, vnd, when } from './ui.jsx';
 
 /* Lấy số từ CukCuk, lặp tới khi hết. */
 export function SyncBtn({ after }) {
@@ -8,14 +8,14 @@ export function SyncBtn({ after }) {
   const run = async () => { let n = 0, err = 0; set('Đang lấy…'); try { for (let i = 0; i < 120; i++) { let r; try { r = await api('sync', {}); err = 0; } catch (e) { if (++err >= 3) throw e; await new Promise(s => setTimeout(s, 3000)); continue; } n += r.chi_tiet; if (!r.con_lai) break; set(`Đã lấy ${n} hóa đơn…`); } say(`Đã cập nhật từ CukCuk, ${n} hóa đơn mới`); } catch (e) { say(e.message, true); } set(''); after?.(); };
   return <button className="btn" disabled={!!t} onClick={run}><RefreshCw size={17} />{t || 'Lấy số mới từ CukCuk'}</button>;
 }
-const Strip = ({ S, tot }) => <div className="strip" aria-hidden="true">{['O', 'T', 'A', 'U', 'X'].filter(k => S[k]?.g > 0).map(k => <i key={k} style={{ width: S[k].g / tot * 100 + '%', background: `var(--${k})` }} />)}</div>;
-const Hero = ({ title, sub, tot, S }) => <section className="hero"><div className="lbl">{title}</div><div className="big">{nf(tot)} đ</div><div className="mut">{sub}</div>{tot > 0 && <><Strip S={S} tot={tot} /><div className="keys">{['O', 'T', 'A', 'U', 'X'].filter(k => k !== 'X' || S.X?.g > 0).map(k => <div key={k}><i style={{ background: `var(--${k})` }} /><span>{CH[k]}</span><b>{pc(S[k]?.g || 0, tot)}</b><em>{tr(S[k]?.g || 0)}{S[k]?.ct > 0 ? `, cost ${pc(S[k].c, S[k].ct)}` : ''}</em></div>)}</div></>}</section>;
+const Strip = ({ S, tot }) => <div className="strip" aria-hidden="true">{ids().filter(k => S[k]?.g > 0).map(k => <i key={k} style={{ width: S[k].g / tot * 100 + '%', background: `var(--${k})` }} />)}</div>;
+const Hero = ({ title, sub, tot, S }) => <section className="hero"><div className="lbl">{title}</div><div className="big">{nf(tot)} đ</div><div className="mut">{sub}</div>{tot > 0 && <><Strip S={S} tot={tot} /><div className="keys">{ids().filter(k => k !== 'X' || S.X?.g > 0).map(k => <div key={k}><i style={{ background: `var(--${k})` }} /><span>{CH[k]}</span><b>{pc(S[k]?.g || 0, tot)}</b><em>{tr(S[k]?.g || 0)}{S[k]?.ct > 0 ? `, cost ${pc(S[k].c, S[k].ct)}` : ''}</em></div>)}</div></>}</section>;
 const costTone = (a, b) => !b ? '' : a / b > .5 ? 'tb' : a / b > .4 ? 'tw' : 'tg';
 const dayRows = (days, tops) => tops.map(t => { const x = { d: t.d, s: t.g, X: t.w }; for (const r of days) if (r.d === t.d) x[r.c] = (x[r.c] || 0) + r.g; return x; }).sort((a, b) => a.d < b.d ? -1 : 1);
 
 export function Dash() {
   const [D, load, e] = useApi('dash'); if (!D) return <Page title="Tổng quan"><Load e={e} retry={load} /></Page>;
-  const days = dayRows(D.days, D.tops), now = days.find(x => x.d === D.today), n = D.tops.find(x => x.d === D.today)?.n || 0, S = {}; for (const k of 'OTAUX') S[k] = { g: now?.[k] || 0 };
+  const days = dayRows(D.days, D.tops), now = days.find(x => x.d === D.today), n = D.tops.find(x => x.d === D.today)?.n || 0, S = {}; for (const k of ids()) S[k] = { g: now?.[k] || 0 };
   const M = D.month, late = D.due.filter(x => x.due < D.today);
   return <Page title="Tổng quan" act={<SyncBtn after={load} />}>
     {D.meta.error && <Note t="bad">CukCuk: {D.meta.error}</Note>}
@@ -29,15 +29,15 @@ export function Dash() {
 }
 
 export function EditDish({ d, close, after }) {
-  const [v, bind] = useForm({ name: d.name || '', cost: d.p == null ? '' : nf(d.p), cat: d.cat || '', price: d.price ? nf(d.price) : '' }), [busy, run] = useRun(), isNew = !d.name;
-  return <Modal title={d.name || 'Thêm món'} onClose={close} onSubmit={() => run(async () => { await api('cost', { name: v.name, cost: take(v.cost, 'Cost'), ...(d.cat !== undefined || isNew ? { cat: v.cat, price: take(v.price, 'Giá bán') } : {}) }); close(); after(); }, 'Đã lưu món')} foot={<button className="btn pri" disabled={busy}>Lưu món</button>}>
-    <div className="f">{isNew && <F l="Tên món" wide s="Gõ đúng như trên CukCuk để tự khớp"><input required {...bind('name')} /></F>}<F l="Cost mỗi đơn vị bán (đồng)" s={d.unit ? `Đơn vị bán: ${d.unit}` : 'Món bán theo gram thì ghi cost 1 gram'}><input inputMode="decimal" {...bind('cost')} /></F>{(d.cat !== undefined || isNew) && <><F l="Nhóm món"><input list="cats" {...bind('cat')} /></F><F l="Giá bán niêm yết (đồng)"><input inputMode="decimal" {...bind('price')} /></F></>}</div>
+  const [v, bind] = useForm({ name: d.name || '', cost: d.p == null ? '' : nf(d.p), grp: d.grp || '', price: d.price ? nf(d.price) : '' }), [busy, run] = useRun(), isNew = !d.name;
+  return <Modal title={d.name || 'Thêm món'} onClose={close} onSubmit={() => run(async () => { await api('cost', { name: v.name, cost: take(v.cost, 'Cost'), grp: v.grp, ...(d.full ? { price: take(v.price, 'Giá bán') } : {}) }); close(); after(); }, 'Đã lưu món')} foot={<button className="btn pri" disabled={busy}>Lưu món</button>}>
+    <div className="f">{isNew && <F l="Tên món" wide s="Gõ đúng như trên CukCuk để tự khớp"><input required {...bind('name')} /></F>}<F l="Cost mỗi đơn vị bán (đồng)" s={d.unit ? `Đơn vị bán: ${d.unit}` : 'Món bán theo gram thì ghi cost 1 gram'}><input inputMode="decimal" {...bind('cost')} /></F><F l="Nhóm món" s="Chọn nhóm thì mọi lần bán món này, kể cả mang về, đều vào nhóm đó"><select {...bind('grp')}><option value="">Tự xếp</option>{grpOpts().map(([a, b]) => <option key={a} value={a}>{b}</option>)}</select></F>{d.full && <F l="Giá bán niêm yết (đồng)"><input inputMode="decimal" {...bind('price')} /></F>}</div>
     <p className="mut sm" style={{ marginTop: 12 }}>Sửa cost thì các tháng trước cũng tính lại theo số mới.</p></Modal>;
 }
 export function Revenue({ args }) {
   const [day, setDay] = useState(args[0] || today()), [whole, setWhole] = useState(false), [tab, setTab] = useState(''), [ed, setEd] = useState(null), m = day.slice(0, 7), [D, load, e] = useApi('data?m=' + m);
-  const V = useMemo(() => { if (!D) return null; const R = D.rows.filter(r => whole || r.d === day), H = D.days.filter(r => whole || r.d === day), S = {}; for (const k of 'OTAUX') S[k] = { g: 0, t: 0, ct: 0, c: 0 }; const I = {};
-    for (const h of H) S.X.g += h.w; for (const r of R) { const x = S[r.c] || S.X; x.g += r.g; x.t += r.t; if (r.p != null) { x.ct += r.t; x.c += r.p * r.q; } const y = I[r.c + r.k] ??= { k: r.c + r.k, name: r.n, unit: r.u, c: r.c, q: 0, g: 0, t: 0, p: r.p }; y.q += r.q; y.g += r.g; y.t += r.t; }
+  const V = useMemo(() => { if (!D) return null; const R = D.rows.filter(r => whole || r.d === day), H = D.days.filter(r => whole || r.d === day), S = {}; for (const k of ids()) S[k] = { g: 0, t: 0, ct: 0, c: 0 }; const I = {};
+    for (const h of H) S.X.g += h.w; for (const r of R) { const x = S[r.c] || S.X; x.g += r.g; x.t += r.t; if (r.p != null) { x.ct += r.t; x.c += r.p * r.q; } const y = I[r.c + r.k] ??= { k: r.c + r.k, name: r.n, unit: r.u, c: r.c, grp: r.grp, q: 0, g: 0, t: 0, p: r.p }; y.q += r.q; y.g += r.g; y.t += r.t; }
     const A = Object.values(S).reduce((a, x) => ({ g: a.g + x.g, t: a.t + x.t, ct: a.ct + x.ct, c: a.c + x.c }), { g: 0, t: 0, ct: 0, c: 0 });
     return { S, A, n: H.reduce((s, h) => s + h.n, 0), tot: H.reduce((s, h) => s + h.g, 0), items: Object.values(I).sort((a, b) => b.g - a.g), warns: D.warns.filter(w => whole || w.d === day) }; }, [D, day, whole]);
   const act = <><DayPick d={day} set={d => { setDay(d); setWhole(false); }} /><Seg v={whole} set={setWhole} opts={[[false, 'Một ngày'], [true, 'Cả tháng']]} /><SyncBtn after={load} /></>;
@@ -48,7 +48,7 @@ export function Revenue({ args }) {
     <Stats items={[['Doanh thu chưa thuế', tr(V.A.t)], ['Cost', pc(V.A.c, V.A.ct, 1), tr(V.A.c), costTone(V.A.c, V.A.ct)], ['Trung bình mỗi hóa đơn', vnd(V.n ? V.tot / V.n : 0)], ['Đã có cost cho', pc(V.A.ct, V.A.t), 'doanh thu; % cost tính trên phần này']]} />
     {V.S.X.g > 0 && <Note t="warn">Còn {tr(V.S.X.g)} chưa lấy xong chi tiết món. Bấm “Lấy số mới từ CukCuk” để lấy tiếp.</Note>}
     <Card title={`Từng ngày trong tháng ${mth(m)}`}><DayChart days={dayRows(D.rows.map(r => ({ d: r.d, c: r.c, g: r.g })), D.days.map(x => ({ ...x })))} on={whole ? '' : day} pick={d => { setDay(d); setWhole(false); }} /></Card>
-    <Card title="Món đã bán" flush><Table name={`mon-ban-${whole ? m : day}`} find={x => x.name} left={<Seg v={tab} set={setTab} opts={[['', 'Tất cả'], ...['O', 'T', 'A', 'U'].map(k => [k, CH[k]])]} />} rows={items} empty="Chưa bán món nào." cols={[
+    <Card title="Món đã bán" flush><Table name={`mon-ban-${whole ? m : day}`} find={x => x.name} left={<Seg v={tab} set={setTab} opts={[['', 'Tất cả'], ...grpOpts()]} />} rows={items} empty="Chưa bán món nào." cols={[
       { h: 'Món', v: x => x.name, f: x => <><Dot c={x.c} />{x.name}</> }, { h: 'Doanh thu', v: x => Math.round(x.g), n: 1 }, { h: 'Số lượng', v: x => x.q, n: 1, f: x => `${dec(x.q)} ${x.unit || ''}` }, { h: 'Cost mỗi đơn vị', v: x => x.p, n: 1, f: x => <button className="lk" onClick={() => setEd(x)}>{x.p == null ? 'Nhập cost' : nf(x.p)}</button> }, { h: '% cost', v: x => x.p == null ? null : x.p * x.q / x.t, n: 1, f: x => x.p == null ? '–' : <span className={costTone(x.p * x.q, x.t)}>{pc(x.p * x.q, x.t)}</span> }]} /></Card>
     {V.warns.length > 0 && <Card title="Hóa đơn có giảm giá cả bill"><p className="mut sm">Tổng hóa đơn lệch hơn 2% so với cộng tiền món. Doanh thu vẫn đúng; phần giảm đã chia đều vào các món.</p><p style={{ marginTop: 6 }}>{V.warns.map(w => `${w.no} (${dm(w.d)}, ${nf(w.total)})`).join('; ')}</p></Card>}
     {ed && <EditDish d={ed} close={() => setEd(null)} after={load} />}</Page>;

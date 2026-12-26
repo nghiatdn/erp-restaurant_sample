@@ -1,5 +1,5 @@
 // Lấy hóa đơn từ CukCuk Open API.
-import { START, RATE, J, norm, num, vnNow, channel, init, setMeta, getMeta } from './lib.js';
+import { START, RATE, J, norm, num, vnNow, channel, init, setMeta, getMeta, manual, PUTLINE } from './lib.js';
 const API = 'https://graphapi.cukcuk.vn';
 const MAX_PAGES = 3, MAX_DETAIL = 10;   // giữ dưới giới hạn 50 lần gọi ra ngoài của gói miễn phí
 const low = o => Object.fromEntries(Object.entries(o || {}).map(([k, v]) => [k.toLowerCase(), v]));
@@ -55,11 +55,11 @@ export async function sync(env) {
       ON CONFLICT(id) DO UPDATE SET need=CASE WHEN inv.sig<>excluded.sig THEN 1 ELSE inv.need END,no=excluded.no,day=excluded.day,type=excluded.type,status=excluded.status,total=excluded.total,sig=excluded.sig`).bind(JSON.stringify(heads)).run();
 
     const todo = (await db.prepare(`SELECT id,type,total FROM inv WHERE need=1 AND status IN (1,2,3) ORDER BY day DESC LIMIT ?`).bind(MAX_DETAIL).all()).results;
-    const lines = [], ok = []; let fail = null;
+    const lines = [], ok = [], own = await manual(db); let fail = null;
     for (const v of todo) {
       try {
         const d = low(await call(`${API}/api/v1/sainvoices/detail/${encodeURIComponent(v.id)}`, { headers: H }));
-        const L = split((d.sainvoicedetails || []).map(low), v);
+        const L = split((d.sainvoicedetails || []).map(low), v, own);
         lines.push(...L.lines); ok.push([v.id, L.warn]);
       } catch (e) { fail = e; break; }
     }
@@ -67,7 +67,7 @@ export async function sync(env) {
       const j = JSON.stringify(ok);
       await db.batch([
         db.prepare(`DELETE FROM line WHERE inv IN (SELECT json_extract(value,'$[0]') FROM json_each(?))`).bind(j),
-        db.prepare(`INSERT INTO line SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]'),json_extract(value,'$[2]'),json_extract(value,'$[3]'),json_extract(value,'$[4]'),json_extract(value,'$[5]'),json_extract(value,'$[6]'),json_extract(value,'$[7]') FROM json_each(?)`).bind(JSON.stringify(lines)),
+        db.prepare(PUTLINE).bind(JSON.stringify(lines)),
         db.prepare(`UPDATE inv SET need=0,warn=(SELECT json_extract(value,'$[1]') FROM json_each(?1) WHERE json_extract(value,'$[0]')=inv.id) WHERE id IN (SELECT json_extract(value,'$[0]') FROM json_each(?1))`).bind(j),
       ]);
     }
@@ -80,7 +80,7 @@ export async function sync(env) {
 }
 
 // Chia tổng hoá đơn (gồm thuế) về từng món theo tỷ trọng tiền món + thuế.
-function split(D, v) {
+function split(D, v, own) {
   const L = D.filter(x => +x.refdetailtype !== 4).map(x => {
     const ch = channel(v.type, x.itemname, x.itemcode, x.inventoryitemtype);
     const base = num(x.amount) - num(x.promotionamount);
@@ -88,9 +88,9 @@ function split(D, v) {
     return { x, ch, base, tax };
   });
   const sum = L.reduce((s, l) => s + l.base + l.tax, 0);
-  if (!(sum > 0)) return { warn: v.total ? 1 : 0, lines: v.total ? [[v.id, 'khong ro', 'Không rõ món', '', 'X', 0, v.total, v.total / 1.08]] : [] };
+  if (!(sum > 0)) return { warn: v.total ? 1 : 0, lines: v.total ? [[v.id, 'khong ro', 'Không rõ món', '', 'X', 0, v.total, v.total / 1.08, 'X']] : [] };
   const f = v.total / sum;
-  return { warn: Math.abs(f - 1) > 0.02 ? 1 : 0, lines: L.map(l => [v.id, norm(l.x.itemname), String(l.x.itemname || '').trim(), l.x.unitname || '', l.ch, num(l.x.quantity), (l.base + l.tax) * f, l.base * f]) };
+  return { warn: Math.abs(f - 1) > 0.02 ? 1 : 0, lines: L.map(l => { const k = norm(l.x.itemname); return [v.id, k, String(l.x.itemname || '').trim(), l.x.unitname || '', own.get(k) || l.ch, num(l.x.quantity), (l.base + l.tax) * f, l.base * f, l.ch]; }) };
 }
 
 

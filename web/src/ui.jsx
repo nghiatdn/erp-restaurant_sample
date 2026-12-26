@@ -18,7 +18,15 @@ export const today = () => new Date(Date.now() + 7 * 36e5).toISOString().slice(0
 export const money = s => { s = String(s ?? '').trim().replace(/[\sđ]/g, ''); if (!s) return null; s = /^\d{1,3}([.,]\d{3})+$/.test(s) && !/^0/.test(s) ? s.replace(/[.,]/g, '') : s.replace(',', '.'); const n = Number(s); return n >= 0 ? n : NaN; };
 /* Số lượng: dấu phẩy hay chấm đều là phần thập phân (3,250 kg = 3,25 kg). */
 export const qty = s => { s = String(s ?? '').trim().replace(',', '.'); if (!s) return null; const n = Number(s); return Number.isFinite(n) ? n : NaN; };
-export const CH = { O: 'Omakase', T: 'Takeaway', A: 'À la carte', U: 'Đồ uống', X: 'Chưa rõ món' };
+/* Nhóm món lấy từ máy chủ; CH là tên theo mã, GR là danh sách theo thứ tự. */
+export const CH = { X: 'Chưa rõ món' }, GR = [];
+export const COLORS = [['Đỏ', '#c8102e', '#e5485d', '#ef4a62'], ['Xanh dương', '#2f6fb3', '#4a8fd6', '#5b9be0'], ['Vàng', '#d99000', '#c98a1b', '#e2a02a'], ['Xanh lá', '#12906a', '#2fa07e', '#2fae88'], ['Tím', '#7a4fd0', '#9a7bea', '#a78bf0'], ['Xanh cốm', '#7f9a1a', '#8aa62a', '#9dbb35'], ['Hồng', '#d64f95', '#dd5f9f', '#e873ae'], ['Nâu', '#a8551c', '#bb6a34', '#cd7c45']];
+export const ids = (x = true) => [...GR.map(g => g.id), ...(x ? ['X'] : [])], grpOpts = () => GR.map(g => [g.id, g.name]);
+export function setGroups(L) {
+  GR.splice(0, GR.length, ...L); for (const k in CH) if (k !== 'X') delete CH[k]; for (const g of L) CH[g.id] = g.name;
+  let e = document.getElementById('mau-nhom'); if (!e) { e = document.createElement('style'); e.id = 'mau-nhom'; document.head.append(e); }
+  const v = i => L.map(g => `--${g.id}:${(COLORS[g.color] || COLORS[0])[i]}`).join(';'); e.textContent = `:root{${v(1)}}:root[data-t=dark]{${v(2)}}:root:not([data-t=dark]) .hero{${v(3)}}`;
+}
 
 /* ---------- Gọi máy chủ ---------- */
 let onOut = () => {}; export const setOnOut = f => { onOut = f; };
@@ -112,9 +120,9 @@ export const go = h => { location.hash = h; };
 /* ---------- Biểu đồ cột chồng theo ngày ---------- */
 export function DayChart({ days, on, pick }) {
   const [h, setH] = useState(null), mx = Math.max(1, ...days.map(d => d.s)), step = Math.ceil(days.length / 10);
-  return <div className="ch" onMouseLeave={() => setH(null)}><div className="leg">{['O', 'T', 'A', 'U'].map(k => <span key={k}><Dot c={k} />{CH[k]}</span>)}</div>
-    <div style={{ position: 'relative' }}>{h !== null && days[h] && <div className="tip" style={{ left: `clamp(80px, ${(h + .5) / days.length * 100}%, calc(100% - 80px))`, bottom: '100%', top: 'auto' }}><b>{dm(days[h].d)}: {tr(days[h].s)}</b>{['O', 'T', 'A', 'U', 'X'].filter(k => days[h][k] > 0).map(k => <div key={k}>{CH[k]}: {tr(days[h][k])}</div>)}</div>}
-      <div className="cols">{days.map((d, i) => <button key={d.d} className={on === d.d ? 'on' : ''} aria-label={`${dm(d.d)}: ${tr(d.s)}`} onMouseEnter={() => setH(i)} onFocus={() => setH(i)} onBlur={() => setH(null)} onClick={() => pick?.(d.d)}>{['X', 'U', 'A', 'T', 'O'].filter(k => d[k] > 0).map(k => <i key={k} style={{ height: d[k] / mx * 100 + '%', background: `var(--${k})` }} />)}</button>)}</div></div>
+  return <div className="ch" onMouseLeave={() => setH(null)}><div className="leg">{ids(false).map(k => <span key={k}><Dot c={k} />{CH[k]}</span>)}</div>
+    <div style={{ position: 'relative' }}>{h !== null && days[h] && <div className="tip" style={{ left: `clamp(80px, ${(h + .5) / days.length * 100}%, calc(100% - 80px))`, bottom: '100%', top: 'auto' }}><b>{dm(days[h].d)}: {tr(days[h].s)}</b>{ids().filter(k => days[h][k] > 0).map(k => <div key={k}>{CH[k]}: {tr(days[h][k])}</div>)}</div>}
+      <div className="cols">{days.map((d, i) => <button key={d.d} className={on === d.d ? 'on' : ''} aria-label={`${dm(d.d)}: ${tr(d.s)}`} onMouseEnter={() => setH(i)} onFocus={() => setH(i)} onBlur={() => setH(null)} onClick={() => pick?.(d.d)}>{ids().reverse().filter(k => d[k] > 0).map(k => <i key={k} style={{ height: d[k] / mx * 100 + '%', background: `var(--${k})` }} />)}</button>)}</div></div>
     <div className="xs">{days.map((d, i) => <span key={d.d} style={{ visibility: i % step ? 'hidden' : 'visible' }}>{+d.d.slice(8)}</span>)}</div></div>;
 }
 export const HBars = ({ rows }) => { const m = Math.max(1, ...rows.map(r => r.v)); return rows.map(r => <div className="hb" key={r.n}><span>{r.n}</span><b>{r.t}</b><u><i style={{ width: r.v / m * 100 + '%', background: `var(--${r.c || 'T'})` }} /></u></div>); };

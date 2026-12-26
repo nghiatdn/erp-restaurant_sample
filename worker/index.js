@@ -1,5 +1,5 @@
 // Quản lý Miyako: Cloudflare Worker + D1 + trang tĩnh trong public/. Cách cài: README.md.
-import { Bad, J, init, all, one, need, str, oneOf, okDay, setMeta, getMeta, vnNow, today, START } from './lib.js';
+import { Bad, J, init, all, one, need, str, oneOf, okDay, setMeta, getMeta, vnNow, today, START, groups } from './lib.js';
 import { sync } from './cukcuk.js';
 import { data, stock, pnl } from './calc.js';
 import { getBuy, postBuy } from './buy.js';
@@ -67,7 +67,7 @@ async function admin(path, b, env, u) {
   if (path === '/api/userdel') { const x = await one(db, 'SELECT * FROM usr WHERE id=?', +b.id || 0); if (!x) throw new Bad('Không tìm thấy tài khoản'); if (x.id === u.uid) throw new Bad('Không tự xóa tài khoản đang dùng'); await db.batch([db.prepare('DELETE FROM sess WHERE uid=?').bind(x.id), db.prepare('DELETE FROM usr WHERE id=?').bind(x.id)]); return { ok: 1, log: x.login }; }
 }
 
-const LABEL = { move: 'Phiếu kho', count: 'Đếm kho', uncount: 'Xóa số đếm', unmove: 'Xóa phiếu kho', cost: 'Sửa món', dishdel: 'Xóa món', ing: 'Lưu nguyên liệu', ingdel: 'Xóa nguyên liệu', recipe: 'Sửa định lượng', combo: 'Lưu combo', import: 'Nhập Excel', order: 'Tạo đơn', orderstatus: 'Đổi trạng thái đơn', seed: 'Nạp dữ liệu', sup: 'Lưu nhà cung cấp', supdel: 'Xóa nhà cung cấp', supmerge: 'Gộp nhà cung cấp', po: 'Lưu phiếu nhập', podel: 'Bỏ phiếu nhập vào thùng rác', porestore: 'Khôi phục phiếu nhập', popurge: 'Xóa hẳn phiếu nhập', pay: 'Trả nhà cung cấp', paydel: 'Xóa khoản trả', tk: 'Chấm công', tkall: 'Chấm công nhóm', tkdel: 'Xóa chấm công', emp: 'Lưu nhân viên', empdel: 'Xóa nhân viên', per: 'Tạo kỳ lương', percalc: 'Tính lại lương', slip: 'Sửa phiếu lương', perstatus: 'Đổi trạng thái lương', perdel: 'Xóa kỳ lương', xc: 'Lưu danh mục chi', xcdel: 'Xóa danh mục chi', ex: 'Lưu khoản chi', exdel: 'Xóa khoản chi', settings: 'Đổi cài đặt', telenow: 'Gửi Telegram', user: 'Lưu tài khoản', userdel: 'Xóa tài khoản', password: 'Đổi mật khẩu' };
+const LABEL = { move: 'Phiếu kho', count: 'Đếm kho', uncount: 'Xóa số đếm', unmove: 'Xóa phiếu kho', cost: 'Sửa món', dishdel: 'Xóa món', ing: 'Lưu nguyên liệu', ingdel: 'Xóa nguyên liệu', recipe: 'Sửa định lượng', combo: 'Lưu combo', import: 'Nhập Excel', grp: 'Lưu nhóm món', grpset: 'Xếp nhóm món', grpdel: 'Xóa nhóm món', order: 'Tạo đơn', orderstatus: 'Đổi trạng thái đơn', seed: 'Nạp dữ liệu', sup: 'Lưu nhà cung cấp', supdel: 'Xóa nhà cung cấp', supmerge: 'Gộp nhà cung cấp', po: 'Lưu phiếu nhập', podel: 'Bỏ phiếu nhập vào thùng rác', porestore: 'Khôi phục phiếu nhập', popurge: 'Xóa hẳn phiếu nhập', pay: 'Trả nhà cung cấp', paydel: 'Xóa khoản trả', tk: 'Chấm công', tkall: 'Chấm công nhóm', tkdel: 'Xóa chấm công', emp: 'Lưu nhân viên', empdel: 'Xóa nhân viên', per: 'Tạo kỳ lương', percalc: 'Tính lại lương', slip: 'Sửa phiếu lương', perstatus: 'Đổi trạng thái lương', perdel: 'Xóa kỳ lương', xc: 'Lưu danh mục chi', xcdel: 'Xóa danh mục chi', ex: 'Lưu khoản chi', exdel: 'Xóa khoản chi', settings: 'Đổi cài đặt', telenow: 'Gửi Telegram', user: 'Lưu tài khoản', userdel: 'Xóa tài khoản', password: 'Đổi mật khẩu' };
 const BUY = new Set(['/api/sup', '/api/supdel', '/api/supmerge', '/api/po', '/api/podel', '/api/porestore', '/api/popurge', '/api/pay', '/api/paydel']);
 const KITCHEN = new Set(['/api/move', '/api/count']), STAFF = new Set(['/api/tk', '/api/tkall']);
 
@@ -94,7 +94,7 @@ async function post(path, b, env, u) {
 
 async function get(path, q, env, u) {
   const db = env.DB, m = q.get('m') || '', month = /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? m : today().slice(0, 7), chu = u.role === 'chu', boss = chu || u.role === 'quanly';
-  if (path === '/api/me') { const M = boss ? await getMeta(db) : {}; return { role: u.role, name: u.name, own: u.uid > 0, today: today(), start: START, sync: M.last_ok || null, err: M.error || '' }; }
+  if (path === '/api/me') { const M = boss ? await getMeta(db) : {}; return { role: u.role, name: u.name, own: u.uid > 0, today: today(), start: START, groups: await groups(db), sync: M.last_ok || null, err: M.error || '' }; }
   if (path === '/api/stock') {
     if (u.role === 'nhanvien') return null;
     const s = await stock(env, month); if (boss) return s;

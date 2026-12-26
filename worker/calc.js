@@ -53,7 +53,7 @@ export async function stock(env, month) {
 export async function data(env, month) {
   const db = env.DB;
   const [a, b, w] = await db.batch([
-    db.prepare(`SELECT i.day d,l.ch c,l.name n,l.k k,l.unit u,SUM(l.qty) q,SUM(l.gross) g,SUM(l.net) t,COALESCE(z.p,c.p) p FROM line l JOIN inv i ON i.id=l.inv LEFT JOIN (${LIVE}) c ON c.k=l.k LEFT JOIN pcost z ON z.k=l.k AND z.month=?2 AND ?2<?3 WHERE ${SOLD} AND i.day LIKE ?1 GROUP BY i.day,l.ch,l.k`).bind(month + '-%', month, vnToday().slice(0, 7)),
+    db.prepare(`SELECT i.day d,l.ch c,l.name n,l.k k,l.unit u,SUM(l.qty) q,SUM(l.gross) g,SUM(l.net) t,COALESCE(z.p,c.p) p,y.grp FROM line l JOIN inv i ON i.id=l.inv LEFT JOIN (${LIVE}) c ON c.k=l.k LEFT JOIN dish y ON y.k=l.k LEFT JOIN pcost z ON z.k=l.k AND z.month=?2 AND ?2<?3 WHERE ${SOLD} AND i.day LIKE ?1 GROUP BY i.day,l.ch,l.k`).bind(month + '-%', month, vnToday().slice(0, 7)),
     db.prepare(`SELECT day d,SUM(total) g,COUNT(*) n,SUM(CASE WHEN need=1 THEN total ELSE 0 END) w,SUM(CASE WHEN need=0 THEN warn ELSE 0 END) r FROM inv WHERE status IN (1,2,3) AND day LIKE ? GROUP BY day`).bind(month + '-%'),
     db.prepare(`SELECT no,day d,total FROM inv WHERE warn=1 AND need=0 AND status IN (1,2,3) AND day LIKE ? ORDER BY day LIMIT 50`).bind(month + '-%'),
   ]);

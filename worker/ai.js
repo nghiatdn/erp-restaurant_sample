@@ -1,5 +1,5 @@
 // Đọc ảnh hóa đơn và trả lời câu hỏi. Mặc định dùng AI có sẵn của Cloudflare; có khóa Gemini, Groq, OpenAI trong Cài đặt thì dùng khóa đó trước.
-import { Bad, all, one, norm, today, shift, str, SOLD } from './lib.js';
+import { Bad, all, one, norm, today, shift, str, SOLD, groupNames } from './lib.js';
 import { pnl, stock } from './calc.js';
 const CF = ['@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/meta/llama-4-scout-17b-16e-instruct'];
 const OPENAI = { groq: ['https://api.groq.com/openai/v1/chat/completions', 'qwen/qwen3.8-27b'], openai: ['https://api.openai.com/v1/chat/completions', 'gpt-4o-mini'] };
@@ -49,14 +49,14 @@ export async function ocr(env, id) {
 
 export async function ask(env, text, u) {
   const q = str(text, 500); if (!q) throw new Bad('Chưa nhập câu hỏi');
-  const db = env.DB, t = today(), m = t.slice(0, 7), P = await pnl(env, shift(m + '-01', -31).slice(0, 7) + '-01', t), S = await stock(env, m), R = Math.round;
+  const db = env.DB, t = today(), m = t.slice(0, 7), P = await pnl(env, shift(m + '-01', -31).slice(0, 7) + '-01', t), S = await stock(env, m), R = Math.round, N = await groupNames(db);
   const [top, days, buys, debt] = await db.batch([
     db.prepare(`SELECT l.name,l.unit,SUM(l.qty) q,SUM(l.gross) g FROM line l JOIN inv i ON i.id=l.inv WHERE ${SOLD} AND i.day LIKE ? GROUP BY l.k ORDER BY g DESC LIMIT 40`).bind(m + '-%'),
     db.prepare(`SELECT day,SUM(total) g,COUNT(*) n FROM inv WHERE status IN (1,2,3) AND day>=? GROUP BY day`).bind(shift(t, -31)),
     db.prepare(`SELECT v.day,g.name,v.qty,g.unit,v.price,v.note FROM mv v JOIN ing g ON g.id=v.ing WHERE v.type='in' ORDER BY v.day DESC,v.id DESC LIMIT 80`),
     db.prepare(`SELECT s.name,SUM(p.total-COALESCE((SELECT SUM(amount) FROM alloc WHERE po=p.id),0)) no FROM po p JOIN sup s ON s.id=p.sup WHERE p.del IS NULL GROUP BY s.id HAVING no>0.5`),
   ]);
-  const D = { hom_nay: t, theo_thang: P.map(x => ({ thang: x.m, doanh_thu_gom_thue: R(x.gross), doanh_thu_chua_thue: R(x.net), hoa_don: x.n, cost: R(x.food), ty_le_cost: x.net ? +(x.food / x.net * 100).toFixed(1) : null, nhom: Object.fromEntries(Object.entries(x.ch).map(([k, c]) => [{ O: 'omakase', T: 'takeaway', A: 'alacarte', U: 'do_uong', X: 'chua_ro' }[k], { doanh_thu: R(c.net), ty_le_cost: c.covered ? +(c.cogs / c.covered * 100).toFixed(1) : null }])), ...(u.role === 'chu' ? { luong: R(x.wage), chi_phi: R(x.fixed + x.variable), lai: R(x.op) } : {}) })),
+  const D = { hom_nay: t, theo_thang: P.map(x => ({ thang: x.m, doanh_thu_gom_thue: R(x.gross), doanh_thu_chua_thue: R(x.net), hoa_don: x.n, cost: R(x.food), ty_le_cost: x.net ? +(x.food / x.net * 100).toFixed(1) : null, nhom: Object.fromEntries(Object.entries(x.ch).map(([k, c]) => [N[k] || 'Khác', { doanh_thu: R(c.net), ty_le_cost: c.covered ? +(c.cogs / c.covered * 100).toFixed(1) : null }])), ...(u.role === 'chu' ? { luong: R(x.wage), chi_phi: R(x.fixed + x.variable), lai: R(x.op) } : {}) })),
     tung_ngay: days.results.map(x => [x.day, R(x.g), x.n]), mon_ban_thang_nay: top.results.map(x => [x.name, x.q, x.unit, R(x.g)]),
     kho: S.items.map(x => ({ ten: x.name, dvt: x.unit, gia: R(x.price), ton: x.stock === null ? 'chưa đếm' : +x.stock.toFixed(2), con_ngay: x.days === null ? null : +x.days.toFixed(1), dung_moi_ngay: +x.avg.toFixed(2) })),
     nhap_gan_day: buys.results.map(x => [x.day, x.name, x.qty, x.unit, x.price, x.note]), cong_no: debt.results.map(x => [x.name, R(x.no)]) };

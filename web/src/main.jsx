@@ -1,11 +1,11 @@
 import { useEffect, useState, StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { BarChart3, BookOpen, Boxes, CalendarCheck, ClipboardCheck, ClipboardList, CreditCard, FileSpreadsheet, FileText, History, LayoutDashboard, LineChart, LogOut, Menu, Moon, PackagePlus, PieChart, Receipt, Scale, Settings, ShoppingCart, Sparkles, Sun, TrendingDown, Truck, UserCog, Users, UtensilsCrossed, Wallet, Banknote, KeyRound } from 'lucide-react';
+import { BarChart3, BookOpen, Boxes, CalendarCheck, ClipboardCheck, ClipboardList, CreditCard, FileSpreadsheet, FileText, History, LayoutDashboard, LineChart, LogOut, Menu, Moon, PackagePlus, PieChart, Receipt, Scale, Settings, ShoppingCart, Sparkles, Sun, Tags, TrendingDown, Truck, UserCog, Users, UtensilsCrossed, Wallet, Banknote, KeyRound } from 'lucide-react';
 import './style.css';
-import { Asker, F, Load, Modal, Note, Page, Toast, api, clearCache, go, say, setOnOut, useForm, useRun } from './ui.jsx';
+import { Asker, F, Load, Modal, Note, Page, Toast, api, clearCache, go, say, setGroups, setOnOut, useForm, useRun } from './ui.jsx';
 import { Dash, Revenue, Orders, Ask } from './sales.jsx';
 import { Stock, Ing, Ledger, Move, Count, Loss } from './stock.jsx';
-import { Dishes, Recipe, Engineering, Import } from './menu.jsx';
+import { Dishes, Groups, Recipe, Engineering, Import } from './menu.jsx';
 import { Suppliers, Supplier, Purchases, PoEdit, PoView, Payments } from './buy.jsx';
 import { Employees, Timekeeping, Payroll, PayrollView } from './people.jsx';
 import { Expenses, Pnl, Daily } from './money.jsx';
@@ -14,7 +14,7 @@ import { Setup, Accounts, Logs } from './system.jsx';
 const B = ['chu', 'quanly'], NAV = [
   ['Tổng quan', [['', 'Tổng quan', LayoutDashboard, Dash, B], ['doanh-thu', 'Doanh thu', PieChart, Revenue, B], ['don-ban', 'Đơn bán', Receipt, Orders, [...B, 'nhanvien']], ['hoi-ai', 'Hỏi AI', Sparkles, Ask, B]]],
   ['Kho', [['kho', 'Tồn kho', Boxes, Stock, [...B, 'bep']], ['nhap-nhanh', 'Nhập, hủy hàng', PackagePlus, Move, [...B, 'bep']], ['dem-kho', 'Đếm kho', ClipboardCheck, Count, [...B, 'bep']], ['loss', 'Hao hụt', TrendingDown, Loss, B], ['so-kho', 'Sổ kho', BookOpen, Ledger, B]]],
-  ['Thực đơn', [['mon', 'Món và cost', UtensilsCrossed, Dishes, B], ['dinh-luong', 'Định lượng', Scale, Recipe, [...B, 'bep', 'nhanvien']], ['phan-tich-mon', 'Phân tích món', LineChart, Engineering, B]]],
+  ['Thực đơn', [['mon', 'Món và cost', UtensilsCrossed, Dishes, B], ['nhom-mon', 'Nhóm món', Tags, Groups, B], ['dinh-luong', 'Định lượng', Scale, Recipe, [...B, 'bep', 'nhanvien']], ['phan-tich-mon', 'Phân tích món', LineChart, Engineering, B]]],
   ['Mua hàng', [['phieu-nhap', 'Phiếu nhập', ShoppingCart, Purchases, B], ['ncc', 'Nhà cung cấp', Truck, Suppliers, B], ['thanh-toan', 'Trả tiền hàng', Wallet, Payments, B]]],
   ['Nhân sự', [['cham-cong', 'Chấm công', CalendarCheck, Timekeeping, [...B, 'nhanvien']], ['nhan-vien', 'Nhân viên', Users, Employees, B], ['luong', 'Bảng lương', Banknote, Payroll, B]]],
   ['Tài chính', [['chi-phi', 'Chi phí', CreditCard, Expenses, B], ['bao-cao-ngay', 'Báo cáo ngày', FileText, Daily, B], ['lai-lo', 'Lãi lỗ', BarChart3, Pnl, ['chu']]]],
@@ -42,7 +42,7 @@ function Password({ close }) {
 
 function App() {
   const [me, setMe] = useState(null), [out, setOut] = useState(false), [err, setErr] = useState(''), [h, setH] = useState(hash()), [menu, setMenu] = useState(false), [pw, setPw] = useState(false), [dark, setDark] = useState(document.documentElement.dataset.t === 'dark');
-  const load = () => { setErr(''); api('me').then(m => { setMe(m); setOut(false); }).catch(e => { if (!/đăng nhập/.test(e.message)) setErr(e.message); }); };
+  const load = () => { setErr(''); api('me').then(m => { setGroups(m.groups); setMe(m); setOut(false); }).catch(e => { if (!/đăng nhập/.test(e.message)) setErr(e.message); }); };
   useEffect(() => { setOnOut(() => { clearCache(); setMe(null); setOut(true); }); const f = () => { setH(hash()); setMenu(false); scrollTo(0, 0); }; addEventListener('hashchange', f); load(); return () => removeEventListener('hashchange', f); }, []);
   if (out) return <><Login done={load} /><Toast /></>;
   if (!me) return <div className="main" style={{ margin: 'auto' }}><Load e={err} retry={load} /></div>;
