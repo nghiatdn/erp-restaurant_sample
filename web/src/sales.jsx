@@ -22,8 +22,8 @@ const dayRows = (days, tops) => tops.map(t => { const x = { d: t.d, s: t.g, X: t
 
 export function Dash() {
   const [D, load, e] = useApi('dash');
-  // Để trang mở thì số tự mới 5 phút một lần.
-  useEffect(() => { const t = setInterval(() => { if (!document.hidden) load(); }, 3e5), f = () => { if (!document.hidden) load(); }; document.addEventListener('visibilitychange', f); return () => { clearInterval(t); document.removeEventListener('visibilitychange', f); }; }, [load]);
+  // Quay lại trang sau hơn 15 phút thì tải lại. Không tự tải liên tục để khỏi tốn hạn mức đọc của D1.
+  useEffect(() => { let at = Date.now(); const f = () => { if (!document.hidden && Date.now() - at > 9e5) { at = Date.now(); load(); } }; document.addEventListener('visibilitychange', f); return () => document.removeEventListener('visibilitychange', f); }, [load]);
   if (!D) return <Page title="Tổng quan"><Load e={e} retry={load} /></Page>;
   const days = dayRows(D.days, D.tops), now = days.find(x => x.d === D.today), n = D.tops.find(x => x.d === D.today)?.n || 0, S = {}; for (const k of ids()) S[k] = { g: now?.[k] || 0 };
   const M = D.month, late = D.due.filter(x => x.due < D.today);

@@ -39,7 +39,7 @@ export async function getBuy(path, q, db, month) {
   if (path === '/api/ledger') {
     const g = +q.get('ing') || 0;
     return { moves: await all(db, `SELECT v.*,g.name,g.unit,l.po FROM mv v JOIN ing g ON g.id=v.ing LEFT JOIN pl l ON l.id=v.pl WHERE v.day LIKE ?1 AND (?2=0 OR v.ing=?2) ORDER BY v.day DESC,v.id DESC LIMIT 500`, month + '-%', g),
-      used: await all(db, `SELECT i.day,r.ing,g.name,g.unit,SUM(l.qty*r.net)/(1-g.loss) qty FROM inv i JOIN line l ON l.inv=i.id JOIN rec r ON r.k=l.k JOIN ing g ON g.id=r.ing WHERE i.day LIKE ?1 AND ${SOLD} AND (?2=0 OR r.ing=?2) GROUP BY i.day,r.ing ORDER BY i.day DESC,qty*g.price DESC LIMIT ${g ? 40 : 600}`, month + '-%', g),
+      used: await all(db, `SELECT i.day,r.ing,g.name,g.unit,SUM(l.qty*r.net)/(1-g.loss) qty FROM inv i JOIN line l ON l.inv=i.id JOIN rec r ON r.k=l.k JOIN ing g ON g.id=r.ing WHERE i.day BETWEEN substr(?1,1,8)||'01' AND substr(?1,1,8)||'31' AND ${SOLD} AND (?2=0 OR r.ing=?2) GROUP BY i.day,r.ing ORDER BY i.day DESC,qty*g.price DESC LIMIT ${g ? 40 : 600}`, month + '-%', g),
       counts: await all(db, `SELECT c.*,g.name,g.unit,c.whole+c.prep/(1-g.loss) qty FROM cnt c JOIN ing g ON g.id=c.ing WHERE c.day LIKE ?1 AND (?2=0 OR c.ing=?2) ORDER BY c.day DESC LIMIT 500`, month + '-%', g) };
   }
   if (path === '/api/ing') {

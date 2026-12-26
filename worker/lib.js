@@ -67,11 +67,11 @@ const TABLES = [
   `log(id INTEGER PRIMARY KEY, at TEXT, who TEXT, act TEXT, what TEXT)`,
   `sgrp(id TEXT PRIMARY KEY, name TEXT UNIQUE, color INTEGER, ord INTEGER)`,
 ];
-const INDEX = ['inv_day ON inv(day)', 'line_inv ON line(inv)', 'mv_day ON mv(day)', 'mv_ing ON mv(ing,day)', 'pl_po ON pl(po)', 'po_sup ON po(sup,day)', 'alloc_po ON alloc(po)'];
+const INDEX = ['inv_day ON inv(day)', 'line_inv ON line(inv)', 'inv_need ON inv(need) WHERE need=1', 'mv_day ON mv(day)', 'mv_ing ON mv(ing,day)', 'pl_po ON pl(po)', 'po_sup ON po(sup,day)', 'alloc_po ON alloc(po)'];
 const COLS = { mv: ['pl INTEGER'], ing: ['cat TEXT', 'min REAL', 'off INTEGER'], line: ['ch0 TEXT'], dish: ['grp TEXT'] };
 const GROUPS = [['O', 'Omakase', 0, 1], ['T', 'Takeaway', 1, 2], ['A', 'À la carte', 2, 3], ['U', 'Đồ uống', 3, 4]];
 const XC = [['Mặt bằng', 'fixed'], ['Điện', 'variable'], ['Nước', 'variable'], ['Gas', 'variable'], ['Marketing', 'variable'], ['Sửa chữa', 'variable'], ['Bảo trì', 'fixed'], ['Khấu hao', 'fixed'], ['Phần mềm', 'fixed'], ['Khác', 'variable']];
-const VERSION = '3';
+const VERSION = '4';
 let ready = false;
 export async function init(db) {
   if (ready) return;

@@ -31,7 +31,7 @@ export async function dash(env, u) {
     db.prepare(`SELECT COALESCE(SUM(p.total-${PAID}),0) s FROM po p WHERE p.del IS NULL`),
     db.prepare(`SELECT p.id,p.no,p.due,p.total-${PAID} owe,s.name FROM po p LEFT JOIN sup s ON s.id=p.sup WHERE p.del IS NULL AND p.total-${PAID}>0.5 ORDER BY p.due LIMIT 6`),
     db.prepare(`SELECT COALESCE(SUM(amount),0) s,COUNT(*) n FROM ex WHERE status='pending'`),
-    db.prepare(`SELECT l.name n,l.ch c,SUM(l.gross) g FROM inv i JOIN line l ON l.inv=i.id WHERE ${SOLD} AND i.day LIKE ? GROUP BY l.k ORDER BY g DESC LIMIT 7`).bind(m + '-%'),
+    db.prepare(`SELECT l.name n,l.ch c,SUM(l.gross) g FROM inv i JOIN line l ON l.inv=i.id WHERE ${SOLD} AND i.day BETWEEN ? AND ? GROUP BY l.k ORDER BY g DESC LIMIT 7`).bind(m + '-01', t),
   ]);
   const low = S.items.filter(x => x.stock !== null && (x.stock < 0 || x.order > 0)).sort((a, b) => (a.days ?? 99) - (b.days ?? 99)).slice(0, 8).map(x => ({ id: x.id, name: x.name, unit: x.unit, stock: x.stock, days: x.days, order: x.order, lead: x.lead }));
   return { today: t, month: month || null, days: days.results, tops: tops.results, debt: debt.results[0].s, due: due.results, pending: ex.results[0], top: top.results, low, counted: S.items.filter(x => x.count_day).length, tracked: S.items.length, meta: await getMeta(db), profit: u.role === 'chu' };

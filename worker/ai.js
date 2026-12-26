@@ -51,7 +51,7 @@ export async function ask(env, text, u) {
   const q = str(text, 500); if (!q) throw new Bad('Chưa nhập câu hỏi');
   const db = env.DB, t = today(), m = t.slice(0, 7), P = await pnl(env, shift(m + '-01', -31).slice(0, 7) + '-01', t), S = await stock(env, m), R = Math.round, N = await groupNames(db);
   const [top, days, buys, debt] = await db.batch([
-    db.prepare(`SELECT l.name,l.unit,SUM(l.qty) q,SUM(l.gross) g FROM line l JOIN inv i ON i.id=l.inv WHERE ${SOLD} AND i.day LIKE ? GROUP BY l.k ORDER BY g DESC LIMIT 40`).bind(m + '-%'),
+    db.prepare(`SELECT l.name,l.unit,SUM(l.qty) q,SUM(l.gross) g FROM line l JOIN inv i ON i.id=l.inv WHERE ${SOLD} AND i.day BETWEEN ? AND ? GROUP BY l.k ORDER BY g DESC LIMIT 40`).bind(m + '-01', t),
     db.prepare(`SELECT day,SUM(total) g,COUNT(*) n FROM inv WHERE status IN (1,2,3) AND day>=? GROUP BY day`).bind(shift(t, -31)),
     db.prepare(`SELECT v.day,g.name,v.qty,g.unit,v.price,v.note FROM mv v JOIN ing g ON g.id=v.ing WHERE v.type='in' ORDER BY v.day DESC,v.id DESC LIMIT 80`),
     db.prepare(`SELECT s.name,SUM(p.total-COALESCE((SELECT SUM(amount) FROM alloc WHERE po=p.id),0)) no FROM po p JOIN sup s ON s.id=p.sup WHERE p.del IS NULL GROUP BY s.id HAVING no>0.5`),

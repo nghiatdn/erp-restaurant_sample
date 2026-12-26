@@ -39,7 +39,7 @@ export async function stock(env, month) {
     db.prepare('SELECT * FROM cnt WHERE day>=?').bind(a),
     db.prepare('SELECT * FROM mv WHERE day>=?').bind(a),
     db.prepare(`SELECT i.day,r.ing,SUM(l.qty*r.net) net FROM inv i JOIN line l ON l.inv=i.id JOIN rec r ON r.k=l.k WHERE i.day>=? AND ${SOLD} GROUP BY i.day,r.ing`).bind(a),
-    db.prepare(`SELECT l.name n,SUM(l.gross) g FROM inv i JOIN line l ON l.inv=i.id WHERE i.day LIKE ? AND ${SOLD} AND l.ch<>'U' AND l.k NOT IN (SELECT k FROM rec) AND l.k NOT IN (SELECT k FROM cost) GROUP BY l.k ORDER BY g DESC LIMIT 30`).bind(month + '-%'),
+    db.prepare(`SELECT l.name n,SUM(l.gross) g FROM inv i JOIN line l ON l.inv=i.id WHERE i.day BETWEEN ? AND ? AND ${SOLD} AND l.ch<>'U' AND l.k NOT IN (SELECT k FROM rec) AND l.k NOT IN (SELECT k FROM cost) GROUP BY l.k ORDER BY g DESC LIMIT 30`).bind(month + '-01', month + '-31'),
     db.prepare('SELECT COUNT(*) n FROM inv WHERE need=1 AND status IN (1,2,3)'),
   ]);
   const items = stockCalc({ ings: g.results, cnts: c.results, mvs: m.results, uses: u.results, today, month });
@@ -53,9 +53,9 @@ export async function stock(env, month) {
 export async function data(env, month) {
   const db = env.DB;
   const [a, b, w] = await db.batch([
-    db.prepare(`SELECT i.day d,l.ch c,l.name n,l.k k,l.unit u,SUM(l.qty) q,SUM(l.gross) g,SUM(l.net) t,COALESCE(z.p,c.p) p,y.grp FROM line l JOIN inv i ON i.id=l.inv LEFT JOIN (${LIVE}) c ON c.k=l.k LEFT JOIN dish y ON y.k=l.k LEFT JOIN pcost z ON z.k=l.k AND z.month=?2 AND ?2<?3 WHERE ${SOLD} AND i.day LIKE ?1 GROUP BY i.day,l.ch,l.k`).bind(month + '-%', month, vnToday().slice(0, 7)),
-    db.prepare(`SELECT day d,SUM(total) g,COUNT(*) n,SUM(CASE WHEN need=1 THEN total ELSE 0 END) w,SUM(CASE WHEN need=0 THEN warn ELSE 0 END) r FROM inv WHERE status IN (1,2,3) AND day LIKE ? GROUP BY day`).bind(month + '-%'),
-    db.prepare(`SELECT no,day d,total FROM inv WHERE warn=1 AND need=0 AND status IN (1,2,3) AND day LIKE ? ORDER BY day LIMIT 50`).bind(month + '-%'),
+    db.prepare(`SELECT i.day d,l.ch c,l.name n,l.k k,l.unit u,SUM(l.qty) q,SUM(l.gross) g,SUM(l.net) t,COALESCE(z.p,c.p) p,y.grp FROM line l JOIN inv i ON i.id=l.inv LEFT JOIN (${LIVE}) c ON c.k=l.k LEFT JOIN dish y ON y.k=l.k LEFT JOIN pcost z ON z.k=l.k AND z.month=?2 AND ?2<?3 WHERE ${SOLD} AND i.day BETWEEN ?1 AND ?4 GROUP BY i.day,l.ch,l.k`).bind(month + '-01', month, vnToday().slice(0, 7), month + '-31'),
+    db.prepare(`SELECT day d,SUM(total) g,COUNT(*) n,SUM(CASE WHEN need=1 THEN total ELSE 0 END) w,SUM(CASE WHEN need=0 THEN warn ELSE 0 END) r FROM inv WHERE status IN (1,2,3) AND day BETWEEN ? AND ? GROUP BY day`).bind(month + '-01', month + '-31'),
+    db.prepare(`SELECT no,day d,total FROM inv WHERE warn=1 AND need=0 AND status IN (1,2,3) AND day BETWEEN ? AND ? ORDER BY day LIMIT 50`).bind(month + '-01', month + '-31'),
   ]);
   return { rows: a.results, days: b.results, warns: w.results, meta: await getMeta(db), today: vnToday(), start: START };
 }
