@@ -52,7 +52,7 @@ export async function sync(env) {
       return [r.refid, r.refno || '', day, num(r.ordertype), num(r.paymentstatus), total, [day, r.ordertype, r.paymentstatus, total].join('|')];
     }).filter(r => r[2] >= START);
     if (heads.length) await db.prepare(`INSERT INTO inv(id,no,day,type,status,total,sig,need) SELECT json_extract(value,'$[0]'),json_extract(value,'$[1]'),json_extract(value,'$[2]'),json_extract(value,'$[3]'),json_extract(value,'$[4]'),json_extract(value,'$[5]'),json_extract(value,'$[6]'),1 FROM json_each(?) WHERE true
-      ON CONFLICT(id) DO UPDATE SET need=CASE WHEN inv.sig<>excluded.sig THEN 1 ELSE inv.need END,no=excluded.no,day=excluded.day,type=excluded.type,status=excluded.status,total=excluded.total,sig=excluded.sig`).bind(JSON.stringify(heads)).run();
+      ON CONFLICT(id) DO UPDATE SET need=CASE WHEN inv.sig<>excluded.sig THEN 1 ELSE inv.need END,no=excluded.no,day=excluded.day,type=excluded.type,status=excluded.status,total=excluded.total,sig=excluded.sig WHERE inv.sig<>excluded.sig`).bind(JSON.stringify(heads)).run();
 
     const todo = (await db.prepare(`SELECT id,type,total FROM inv WHERE need=1 AND status IN (1,2,3) ORDER BY day DESC LIMIT ?`).bind(MAX_DETAIL).all()).results;
     const lines = [], ok = [], own = await manual(db); let fail = null;

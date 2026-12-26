@@ -55,7 +55,7 @@ export async function sendReport(env, d) {
   const j = await r.json().catch(() => ({})); if (!j.ok) throw new Bad('Telegram báo lỗi: ' + (j.description || 'HTTP ' + r.status));
 }
 
-/* Chạy theo lịch 30 phút: sau 22 giờ thì chốt cost món của tháng và số hụt kho; đến giờ đã chọn thì gửi Telegram. */
+/* Chạy phút 15 mỗi giờ buổi tối: sau 22 giờ thì chốt cost món của tháng và số hụt kho; đến giờ đã chọn thì gửi Telegram. */
 export async function nightly(env) {
   const db = env.DB, now = vnNow(), d = now.slice(0, 10), hour = +now.slice(11, 13), M = await getMeta(db);
   if (hour >= 22 && M.snap !== d) {

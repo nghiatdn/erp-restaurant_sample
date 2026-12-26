@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { RefreshCw, Send } from 'lucide-react';
 import { AddBtn, Badge, CH, Card, DayChart, DayPick, Dot, Empty, F, HBars, Load, Modal, MonthPick, Note, Page, Seg, Stats, Table, api, dec, dm, dmy, go, grpOpts, ids, money, mth, nf, norm, pc, qty, say, sure, take, today, tr, useApi, useForm, useMonth, useRun, vnd, when } from './ui.jsx';
 
@@ -14,7 +14,10 @@ const costTone = (a, b) => !b ? '' : a / b > .5 ? 'tb' : a / b > .4 ? 'tw' : 'tg
 const dayRows = (days, tops) => tops.map(t => { const x = { d: t.d, s: t.g, X: t.w }; for (const r of days) if (r.d === t.d) x[r.c] = (x[r.c] || 0) + r.g; return x; }).sort((a, b) => a.d < b.d ? -1 : 1);
 
 export function Dash() {
-  const [D, load, e] = useApi('dash'); if (!D) return <Page title="Tổng quan"><Load e={e} retry={load} /></Page>;
+  const [D, load, e] = useApi('dash');
+  // Để trang mở thì số tự mới 5 phút một lần.
+  useEffect(() => { const t = setInterval(() => { if (!document.hidden) load(); }, 3e5), f = () => { if (!document.hidden) load(); }; document.addEventListener('visibilitychange', f); return () => { clearInterval(t); document.removeEventListener('visibilitychange', f); }; }, [load]);
+  if (!D) return <Page title="Tổng quan"><Load e={e} retry={load} /></Page>;
   const days = dayRows(D.days, D.tops), now = days.find(x => x.d === D.today), n = D.tops.find(x => x.d === D.today)?.n || 0, S = {}; for (const k of ids()) S[k] = { g: now?.[k] || 0 };
   const M = D.month, late = D.due.filter(x => x.due < D.today);
   return <Page title="Tổng quan" act={<SyncBtn after={load} />}>

@@ -126,9 +126,9 @@ export default {
   async scheduled(ev, env, ctx) {
     ctx.waitUntil((async () => {
       if (await init(env.DB) === 'new') return;   // vừa nâng cấp bảng: để lần chạy sau mới lấy số
-      const half = new Date(ev.scheduledTime).getUTCMinutes();
+      const late = new Date(ev.scheduledTime).getUTCMinutes() === 15;
       // Hai việc chạy ở hai lượt khác nhau để không vượt giới hạn số lần gọi của gói miễn phí.
-      if (half % 30 === 0) await sync(env); else await nightly(env);
+      if (late) await nightly(env); else await sync(env);
     })());
   },
   async fetch(req, env) {

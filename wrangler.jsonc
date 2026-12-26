@@ -4,8 +4,9 @@
   "compatibility_date": "2026-01-01",
   "workers_dev": true,
   "routes": [{ "pattern": "admin.miyakokoro.com", "custom_domain": true }],
-  // Phút 0 và 30: lấy hóa đơn CukCuk. Phút 15: chốt cost cuối ngày và gửi Telegram.
-  "triggers": { "crons": ["*/30 * * * *", "15 * * * *"] },
+  // Giờ ở đây là UTC, Việt Nam cộng 7. Từ 10:00 đến 23:50 cứ 10 phút lấy hóa đơn CukCuk một lần.
+  // Phút 15 từ 20 giờ đến 23 giờ: chốt cost cuối ngày và gửi Telegram.
+  "triggers": { "crons": ["*/10 3-16 * * *", "15 13-16 * * *"] },
   "assets": { "directory": "public", "binding": "ASSETS", "run_worker_first": ["/api/*"] },
   "d1_databases": [{ "binding": "DB", "database_name": "miyako" }],
   "ai": { "binding": "AI" },
