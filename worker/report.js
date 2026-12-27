@@ -26,7 +26,7 @@ export async function dash(env, u) {
   const db = env.DB, t = today(), m = t.slice(0, 7), PAID = `COALESCE((SELECT SUM(a.amount) FROM alloc a WHERE a.po=p.id),0)`;
   const [month] = await pnl(env, m + '-01', t), S = await stock(env, m);
   const [days, tops, debt, due, ex, top] = await db.batch([
-    db.prepare(`SELECT i.day d,l.ch c,SUM(l.gross) g FROM inv i JOIN line l ON l.inv=i.id WHERE ${SOLD} AND i.day>=? GROUP BY 1,2`).bind([shift(t, -13), START].sort().pop()),
+    db.prepare(`SELECT i.day d,l.ch c,SUM(l.gross) g,SUM(l.net) t FROM inv i JOIN line l ON l.inv=i.id WHERE ${SOLD} AND i.day>=? GROUP BY 1,2`).bind([shift(t, -13), START].sort().pop()),
     db.prepare(`SELECT day d,SUM(total) g,COUNT(*) n,SUM(CASE WHEN need=1 THEN total ELSE 0 END) w FROM inv WHERE status IN (1,2,3) AND day>=? GROUP BY day`).bind([shift(t, -13), START].sort().pop()),
     db.prepare(`SELECT COALESCE(SUM(p.total-${PAID}),0) s FROM po p WHERE p.del IS NULL`),
     db.prepare(`SELECT p.id,p.no,p.due,p.total-${PAID} owe,s.name FROM po p LEFT JOIN sup s ON s.id=p.sup WHERE p.del IS NULL AND p.total-${PAID}>0.5 ORDER BY p.due LIMIT 6`),

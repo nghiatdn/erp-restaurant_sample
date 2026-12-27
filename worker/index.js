@@ -2,6 +2,7 @@
 import { Bad, J, init, all, one, need, str, oneOf, okDay, setMeta, getMeta, vnNow, today, START, groups } from './lib.js';
 import { sync } from './cukcuk.js';
 import { data, stock, pnl } from './calc.js';
+import { sale, bills, saleOrder } from './sale.js';
 import { getBuy, postBuy } from './buy.js';
 import { getPeople, postPeople } from './people.js';
 import { getKitchen, postKitchen } from './kitchen.js';
@@ -44,7 +45,7 @@ async function who(req, env) {
 }
 
 /* ---------- Cài đặt, tài khoản (chỉ chủ) ---------- */
-const SECRETS = ['tele_token', 'tele_chat', 'ai_gemini', 'ai_groq', 'ai_openai'], ROLES = ['chu', 'quanly', 'bep', 'nhanvien'];
+const SECRETS = ['tele_token', 'tele_chat', 'ai_gemini', 'ai_groq', 'ai_openai'], ROLES = ['chu', 'quanly', 'bep', 'nhanvien', 'sale'];
 async function admin(path, b, env, u) {
   const db = env.DB;
   if (path === '/api/settings') {
@@ -78,8 +79,8 @@ async function post(path, b, env, u) {
     const x = await one(db, 'SELECT * FROM usr WHERE id=?', u.uid); if (!await checkPass(String(b.old || ''), x.hash)) throw new Bad('Mật khẩu cũ không đúng'); if (String(b.pass || '').length < 8) throw new Bad('Mật khẩu cần từ 8 ký tự');
     await db.batch([db.prepare('UPDATE usr SET hash=? WHERE id=?').bind(await hashPass(String(b.pass)), u.uid), db.prepare('DELETE FROM sess WHERE uid=? AND h<>?').bind(u.uid, u.h)]); return { ok: 1, log: x.login };
   }
-  if (KITCHEN.has(path)) return u.role === 'nhanvien' ? null : postKitchen(path, b, db, u);
-  if (STAFF.has(path)) return u.role === 'bep' ? null : postPeople(path, b, db, u);
+  if (KITCHEN.has(path)) return !boss && u.role !== 'bep' ? null : postKitchen(path, b, db, u);
+  if (STAFF.has(path)) return !boss && u.role !== 'nhanvien' ? null : postPeople(path, b, db, u);
   if (!boss) return null;
   if (path === '/api/sync') return sync(env);
   if (path === '/api/img') {
@@ -95,8 +96,10 @@ async function post(path, b, env, u) {
 async function get(path, q, env, u) {
   const db = env.DB, m = q.get('m') || '', month = /^\d{4}-(0[1-9]|1[0-2])$/.test(m) ? m : today().slice(0, 7), chu = u.role === 'chu', boss = chu || u.role === 'quanly';
   if (path === '/api/me') { const M = boss ? await getMeta(db) : {}; return { role: u.role, name: u.name, own: u.uid > 0, today: today(), start: START, groups: await groups(db), sync: M.last_ok || null, err: M.error || '' }; }
+  // Sale: chỉ doanh thu và hóa đơn takeaway, không thấy cost. Chặn hết mọi mục khác ngay tại đây.
+  if (u.role === 'sale') return path === '/api/sale' ? sale(db, month) : path === '/api/bills' ? bills(db, q, 'T') : path === '/api/order' ? saleOrder(db, q.get('id')) : null;
   if (path === '/api/stock') {
-    if (u.role === 'nhanvien') return null;
+    if (!boss && u.role !== 'bep') return null;
     const s = await stock(env, month); if (boss) return s;
     // Bếp: không thấy tiền, không thấy chênh lệch loss để đếm khách quan.
     return { today: s.today, counts: s.counts, items: s.items.map(({ price, l, ...x }) => x), moves: s.moves.map(({ price, ...x }) => x), unmapped: [], waiting: 0 };
@@ -106,6 +109,7 @@ async function get(path, q, env, u) {
   if ((path === '/api/orders' || path === '/api/order') && u.role !== 'bep') return getKitchen(path, q, db, u);
   if (!boss) return null;
   if (path === '/api/data') return data(env, month);
+  if (path === '/api/bills') return bills(db, q);
   if (path === '/api/dash') return dash(env, u);
   if (path === '/api/daily') { const d = q.get('d'); return daily(env, okDay(d) ? d : today()); }
   if (path === '/api/log') return { rows: await all(db, 'SELECT * FROM log ORDER BY id DESC LIMIT 300') };

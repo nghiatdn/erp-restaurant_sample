@@ -86,3 +86,5 @@ dialog{border:0;border-radius:16px;padding:0;width:min(660px,calc(100vw - 24px))
 @media print{.side,.tabs,.top .act,.bar-,.btn{display:none!important}.app{display:block}.main{padding:0;max-width:none}body{background:#fff}.card,.stats{box-shadow:none}}
 
 .sync{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 18px}.sync>div{flex:1 1 230px}
+.two{display:flex;flex-wrap:wrap;gap:6px 44px;margin:6px 0}.two .big{font-size:clamp(25px,3.8vw,38px)}
+.keys button{display:grid;grid-template-columns:12px 1fr;gap:0 9px;align-items:baseline;border:0;background:none;color:#fff;text-align:left;padding:8px;margin:-8px;border-radius:10px;align-content:start}.keys button:enabled:hover{background:var(--nav2)}.keys button:enabled span{text-decoration:underline;text-underline-offset:3px;text-decoration-color:#7d8db5}.keys button:disabled{cursor:default}

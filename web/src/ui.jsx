@@ -118,9 +118,9 @@ export const upload = async file => (await api('img', { data: await shrink(file)
 export const go = h => { location.hash = h; };
 
 /* ---------- Biểu đồ cột chồng theo ngày ---------- */
-export function DayChart({ days, on, pick }) {
+export function DayChart({ days, on, pick, one }) {
   const [h, setH] = useState(null), mx = Math.max(1, ...days.map(d => d.s)), step = Math.ceil(days.length / 10);
-  return <div className="ch" onMouseLeave={() => setH(null)}><div className="leg">{ids(false).map(k => <span key={k}><Dot c={k} />{CH[k]}</span>)}</div>
+  return <div className="ch" onMouseLeave={() => setH(null)}>{!one && <div className="leg">{ids(false).map(k => <span key={k}><Dot c={k} />{CH[k]}</span>)}</div>}
     <div style={{ position: 'relative' }}>{h !== null && days[h] && <div className="tip" style={{ left: `clamp(80px, ${(h + .5) / days.length * 100}%, calc(100% - 80px))`, bottom: '100%', top: 'auto' }}><b>{dm(days[h].d)}: {tr(days[h].s)}</b>{ids().filter(k => days[h][k] > 0).map(k => <div key={k}>{CH[k]}: {tr(days[h][k])}</div>)}</div>}
       <div className="cols">{days.map((d, i) => <button key={d.d} className={on === d.d ? 'on' : ''} aria-label={`${dm(d.d)}: ${tr(d.s)}`} onMouseEnter={() => setH(i)} onFocus={() => setH(i)} onBlur={() => setH(null)} onClick={() => pick?.(d.d)}>{ids().reverse().filter(k => d[k] > 0).map(k => <i key={k} style={{ height: d[k] / mx * 100 + '%', background: `var(--${k})` }} />)}</button>)}</div></div>
     <div className="xs">{days.map((d, i) => <span key={d.d} style={{ visibility: i % step ? 'hidden' : 'visible' }}>{+d.d.slice(8)}</span>)}</div></div>;

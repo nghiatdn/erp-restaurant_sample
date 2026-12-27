@@ -21,7 +21,7 @@ async function calc(db, p, fresh) {
 const NET = 's.base+s.allow+s.bonus+s.tips-s.adv-s.pen';
 
 export async function getPeople(path, q, db, month, u) {
-  const boss = u.role !== 'nhanvien';
+  const boss = u.role === 'chu' || u.role === 'quanly';
   if (path === '/api/emps') return { rows: boss ? await all(db, 'SELECT * FROM emp ORDER BY off,name') : await all(db, 'SELECT id,code,name,title,kind,off FROM emp WHERE off=0 ORDER BY name') };
   if (path === '/api/tk') return { emps: await all(db, 'SELECT id,code,name,title,kind,std,off FROM emp ORDER BY off,name'), rows: await all(db, 'SELECT * FROM tk WHERE day LIKE ? ORDER BY day,emp', month + '-%') };
   if (!boss) return;
@@ -52,7 +52,7 @@ export async function postPeople(path, b, db, u) {
     if (await one(db, `SELECT 1 x FROM per WHERE status<>'draft' AND ? BETWEEN a AND b`, d)) throw new Bad('Ngày này thuộc kỳ lương đã chốt');
     await db.prepare(`INSERT OR IGNORE INTO tk(emp,day,shift,hours,who) SELECT value,?1,?2,?3,?4 FROM json_each(?5) WHERE value IN (SELECT id FROM emp)`).bind(d, s, h, u.name, JSON.stringify(L)).run(); return { ok: 1, log: `${L.length} người ${d}` };
   }
-  if (u.role === 'nhanvien') return;
+  if (u.role !== 'chu' && u.role !== 'quanly') return;
   if (path === '/api/tkdel') {
     const t = await one(db, 'SELECT * FROM tk WHERE id=?', id); if (!t) throw new Bad('Không tìm thấy dòng công');
     if (await one(db, `SELECT 1 x FROM per WHERE status<>'draft' AND ? BETWEEN a AND b`, t.day)) throw new Bad('Ngày này thuộc kỳ lương đã chốt');
