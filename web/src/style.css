@@ -94,3 +94,6 @@ dialog{border:0;border-radius:16px;padding:0;width:min(660px,calc(100vw - 24px))
 @media print{.side,.tabs,.top .act,.bar-,.btn{display:none!important}.app{display:block}.main{padding:0;max-width:none}body{background:#fff}.card,.stats{box-shadow:none}}
 
 .sync{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px;padding:12px 18px}.sync>div{flex:1 1 180px}
+
+.pickg{margin-bottom:14px}.pickg .seg button{min-height:42px;font-size:15.5px}.top .seg button.on,.pickg .seg button.on{background:var(--ink);color:var(--card)}
+.hero .big{white-space:nowrap}@media(max-width:760px){.pickg .seg{display:flex;flex-wrap:wrap;overflow:visible}.pickg .seg button{flex:1 0 auto;padding:6px 11px}.hero .big{font-size:clamp(16px,4.9vw,26px)}}
