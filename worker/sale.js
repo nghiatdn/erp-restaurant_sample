@@ -9,8 +9,9 @@ export async function bills(db, q, only) {
 }
 export async function sale(db, month) {
   const [rows, M] = [await all(db, `SELECT i.day d,l.k,l.name n,l.unit u,SUM(l.qty) q,SUM(l.gross) g,SUM(l.net) t FROM inv i JOIN line l ON l.inv=i.id WHERE ${SOLD} AND l.ch='T' AND i.day BETWEEN ? AND ? GROUP BY i.day,l.k`, month + '-01', month + '-31'), await getMeta(db)];
-  const days = await all(db, `SELECT i.day d,COUNT(DISTINCT i.id) n FROM inv i JOIN line l ON l.inv=i.id WHERE ${SOLD} AND l.ch='T' AND i.day BETWEEN ? AND ? GROUP BY i.day`, month + '-01', month + '-31');
-  return { rows, days, meta: { last_ok: M.last_ok || '' }, today: today(), start: START };
+  const bills = await all(db, `SELECT i.day d,SUM(l.gross) g FROM inv i JOIN line l ON l.inv=i.id WHERE ${SOLD} AND l.ch='T' AND i.day BETWEEN ? AND ? GROUP BY i.id`, month + '-01', month + '-31'), N = {}; for (const x of bills) N[x.d] = (N[x.d] || 0) + 1;
+  const days = Object.entries(N).sort().map(([d, n]) => ({ d, n }));
+  return { rows, days, sizes: bills.map(x => Math.round(x.g)), meta: { last_ok: M.last_ok || '' }, today: today(), start: START };
 }
 /* Hóa đơn có cả món ngồi tại quán thì Sale chỉ thấy phần takeaway. */
 export async function saleOrder(db, id) {

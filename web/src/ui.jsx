@@ -117,12 +117,50 @@ export async function shrink(file) {
 export const upload = async file => (await api('img', { data: await shrink(file) })).id;
 export const go = h => { location.hash = h; };
 
-/* ---------- Biểu đồ cột chồng theo ngày ---------- */
-export function DayChart({ days, on, pick, one }) {
-  const [h, setH] = useState(null), mx = Math.max(1, ...days.map(d => d.s)), step = Math.ceil(days.length / 10);
-  return <div className="ch" onMouseLeave={() => setH(null)}>{!one && <div className="leg">{ids(false).map(k => <span key={k}><Dot c={k} />{CH[k]}</span>)}</div>}
-    <div style={{ position: 'relative' }}>{h !== null && days[h] && <div className="tip" style={{ left: `clamp(80px, ${(h + .5) / days.length * 100}%, calc(100% - 80px))`, bottom: '100%', top: 'auto' }}><b>{dm(days[h].d)}: {tr(days[h].s)}</b>{ids().filter(k => days[h][k] > 0).map(k => <div key={k}>{CH[k]}: {tr(days[h][k])}</div>)}</div>}
-      <div className="cols">{days.map((d, i) => <button key={d.d} className={on === d.d ? 'on' : ''} aria-label={`${dm(d.d)}: ${tr(d.s)}`} onMouseEnter={() => setH(i)} onFocus={() => setH(i)} onBlur={() => setH(null)} onClick={() => pick?.(d.d)}>{ids().reverse().filter(k => d[k] > 0).map(k => <i key={k} style={{ height: d[k] / mx * 100 + '%', background: `var(--${k})` }} />)}</button>)}</div></div>
-    <div className="xs">{days.map((d, i) => <span key={d.d} style={{ visibility: i % step ? 'hidden' : 'visible' }}>{+d.d.slice(8)}</span>)}</div></div>;
+/* ---------- Biểu đồ ---------- */
+const nice = mx => { const p = 10 ** Math.floor(Math.log10((mx || 1) / 3)), st = [1, 2, 2.5, 5, 10].map(x => x * p).find(x => (mx || 1) / x <= 4) || 10 * p; return Array.from({ length: Math.ceil((mx || 1) / st - 1e-9) + 1 }, (_, i) => i * st); };
+const trs = n => n ? tr(n).replace(' tr', '') : '0';
+/* Khung có vạch ngang và số ở trục trái; children nhận mức cao nhất của trục. */
+function Plot({ max, fmt = trs, h = 210, labels, unit, children }) {
+  const T = nice(max), top = T.at(-1);
+  return <div className="plot">{unit && <div className="unit">{unit}</div>}<div className="area" style={{ height: h }}>{T.map(t => <div className="gl" key={t} style={{ bottom: t / top * 100 + '%' }}><span>{fmt(t)}</span></div>)}{children(top)}</div>{labels && <div className="xl">{labels.map((l, i) => <span key={i}>{l}</span>)}</div>}</div>;
 }
-export const HBars = ({ rows }) => { const m = Math.max(1, ...rows.map(r => r.v)); return rows.map(r => <div className="hb" key={r.n}><span>{r.n}</span><b>{r.t}</b><u><i style={{ width: r.v / m * 100 + '%', background: `var(--${r.c || 'T'})` }} /></u></div>); };
+const thin = (L, f, k = 8) => { const st = Math.ceil(L.length / k); return L.map((x, i) => (L.length - 1 - i) % st ? '' : f(x)); };
+const Tip = ({ i, n, children }) => <div className="tip" style={{ left: `clamp(86px, ${(i + .5) / n * 100}%, calc(100% - 86px))` }}>{children}</div>;
+/* Cột chồng theo ngày, mỗi màu một nhóm. */
+export function DayChart({ days, on, pick, one }) {
+  const [h, setH] = useState(null), mx = Math.max(1, ...days.map(d => d.s)), best = days.findIndex(d => d.s === mx), n = days.length, x = h !== null && days[h];
+  return <div onMouseLeave={() => setH(null)}>{!one && <div className="leg">{ids(false).map(k => <span key={k}><Dot c={k} />{CH[k]}</span>)}</div>}
+    <Plot max={mx * 1.08} unit="triệu đồng" labels={thin(days, d => `${+d.d.slice(8)}/${+d.d.slice(5, 7)}`)}>{top => <><div className="cols">{days.map((d, i) => <button key={d.d} className={on === d.d ? 'on' : ''} aria-label={`${dm(d.d)}: ${tr(d.s)}`} onMouseEnter={() => setH(i)} onFocus={() => setH(i)} onBlur={() => setH(null)} onClick={() => pick?.(d.d)}>{(i === best || n <= 10) && <em>{trs(Math.round(d.s / 1e5) * 1e5)}</em>}{ids().reverse().filter(k => d[k] > 0).map(k => <i key={k} style={{ height: d[k] / top * 100 + '%', background: `var(--${k})` }} />)}</button>)}</div>
+      {x && <Tip i={h} n={n}><b>{wd(x.d)} {dm(x.d)}: {tr(x.s)}</b>{!one && ids().filter(k => x[k] > 0).map(k => <div key={k}>{CH[k]}: {tr(x[k])}</div>)}{one && x.n && <div>{x.n} hóa đơn</div>}</Tip>}</>}</Plot></div>;
+}
+export const WD = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'], wd = d => ['Chủ nhật', 'Thứ hai', 'Thứ ba', 'Thứ tư', 'Thứ năm', 'Thứ sáu', 'Thứ bảy'][new Date(d).getUTCDay()];
+/* Cột đơn, có số trên đầu cột. rows: [{n: nhãn, v: số, t: dòng giải thích}] */
+export function Cols({ rows, c = 'T', fmt = v => trs(Math.round(v / 1e5) * 1e5), unit, h = 200 }) {
+  const [i, set] = useState(null), mx = Math.max(1, ...rows.map(r => r.v));
+  return <div onMouseLeave={() => set(null)}><Plot max={mx * 1.1} fmt={fmt} unit={unit} h={h} labels={rows.map(r => r.n)}>{top => <><div className="cols">{rows.map((r, j) => <button key={j} aria-label={`${r.n}: ${r.t || fmt(r.v)}`} onMouseEnter={() => set(j)} onFocus={() => set(j)} onBlur={() => set(null)}>{r.v > 0 && <em>{fmt(r.v)}</em>}<i style={{ height: r.v / top * 100 + '%', background: `var(--${c})`, opacity: r.v === mx ? 1 : .72 }} /></button>)}</div>{i !== null && rows[i]?.t && <Tip i={i} n={rows.length}>{rows[i].t}</Tip>}</>}</Plot></div>;
+}
+/* Đường theo ngày. pts: [{d, v}], v trống thì bỏ qua. avg: vẽ thêm đường trung bình. */
+export function Line({ pts, c = 'T', fmt = trs, unit, avg, h = 200, area }) {
+  const [i, set] = useState(null), P = pts.filter(p => p.v != null && Number.isFinite(p.v)), n = pts.length, mx = Math.max(avg || 0, 1e-9, ...P.map(p => p.v)); if (P.length < 2) return <Empty>Cần ít nhất hai ngày có số.</Empty>;
+  const X = p => (pts.indexOf(p) + .5) / n * 100, last = P.at(-1), x = i !== null && pts[i];
+  return <div onMouseLeave={() => set(null)}><Plot max={mx * 1.08} fmt={fmt} unit={unit} h={h} labels={thin(pts, p => `${+p.d.slice(8)}/${+p.d.slice(5, 7)}`)}>{top => { const Y = v => 100 - v / top * 100, path = P.map((p, j) => `${j ? 'L' : 'M'}${X(p)} ${Y(p.v)}`).join(''); return <>
+    <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">{area && <path d={`${path}L${X(last)} 100L${X(P[0])} 100Z`} style={{ fill: `var(--${c})`, opacity: .12 }} />}{avg > 0 && <path d={`M0 ${Y(avg)}L100 ${Y(avg)}`} style={{ stroke: 'var(--mut)', strokeDasharray: '4 4', strokeWidth: 1.5, vectorEffect: 'non-scaling-stroke' }} />}<path d={path} style={{ fill: 'none', stroke: `var(--${c})`, strokeWidth: 2.5, strokeLinejoin: 'round', vectorEffect: 'non-scaling-stroke' }} /></svg>
+    {[last, x && x.v != null && x].filter(Boolean).map((p, j) => <i key={j} className="pt" style={{ left: X(p) + '%', top: Y(p.v) + '%', background: `var(--${c})` }} />)}
+    <div className="hit">{pts.map((p, j) => <button key={p.d} aria-label={`${dm(p.d)}: ${p.v == null ? 'chưa có số' : fmt(p.v)}`} onMouseEnter={() => set(j)} onFocus={() => set(j)} onBlur={() => set(null)} />)}</div>
+    {x && x.v != null && <Tip i={i} n={n}><b>{wd(x.d)} {dm(x.d)}: {x.t || fmt(x.v)}</b>{x.s && <div>{x.s}</div>}</Tip>}</>; }}</Plot></div>;
+}
+/* Thanh ngang xếp hạng. */
+export const HBars = ({ rows, onPick }) => { const m = Math.max(1, ...rows.map(r => r.v)); return <div className="hbs">{rows.map(r => { const B = onPick ? 'button' : 'div'; return <B className="hb" key={r.k || r.n} onClick={onPick && (() => onPick(r))}><span>{r.n}</span><b>{r.t}</b><u><i style={{ width: Math.max(.5, r.v / m * 100) + '%', background: `var(--${r.c || 'T'})` }} /></u>{r.s && <em>{r.s}</em>}</B>; })}</div>; };
+/* Một thanh chia 100% thành nhiều phần, có chú thích bên dưới. rows: [[tên, số, màu css]] */
+export const Split = ({ rows, tot, fmt = tr }) => <><div className="strip" aria-hidden="true">{rows.filter(r => r[1] > 0).map(r => <i key={r[0]} style={{ width: r[1] / tot * 100 + '%', background: r[2] }} />)}</div><div className="spl">{rows.map(r => <div key={r[0]}><i className="dot" style={{ background: r[2] }} /><span>{r[0]}</span><b>{pc(r[1], tot, 1)}</b><em>{fmt(r[1])}</em></div>)}</div></>;
+/* Chấm: mỗi chấm một món; hai vạch chia bốn góc. pts: [{n, x, y, c, t}] */
+export function Dots({ pts, cx, cy, xl, yl, corner, fx = nf, fy = trs, on }) {
+  const [i, set] = useState(null), mx = nice(Math.max(1, ...pts.map(p => p.x)) * 1.05), lo = Math.min(0, ...pts.map(p => p.y)), hi = nice(Math.max(1, ...pts.map(p => p.y)) * 1.05), X = v => v / mx.at(-1) * 100, Y = v => (v - lo) / (hi.at(-1) - lo) * 100, p = i !== null && pts[i];
+  return <div className="plot" onMouseLeave={() => set(null)}><div className="unit">{yl}</div><div className="area" style={{ height: 320 }}>{hi.map(t => <div className="gl" key={t} style={{ bottom: Y(t) + '%' }}><span>{fy(t)}</span></div>)}<div className="vl" style={{ left: X(cx) + '%' }} /><div className="vl hz" style={{ bottom: Y(cy) + '%' }} />
+    {corner.map((t, j) => <span key={t} className={'cn c' + j}>{t}</span>)}{pts.map((q, j) => <button key={q.n} className="sd" aria-label={`${q.n}: ${q.t}`} style={{ left: X(q.x) + '%', bottom: Y(q.y) + '%', background: q.c, opacity: on && !on(q) ? .2 : 1 }} onMouseEnter={() => set(j)} onFocus={() => set(j)} onBlur={() => set(null)} />)}
+    {p && <div className="tip" style={{ left: `clamp(110px, ${X(p.x)}%, calc(100% - 110px))` }}><b>{p.n}</b>{p.t}</div>}</div><div className="xl">{mx.map(t => <span key={t} style={{ flex: 'none' }}>{fx(t)}</span>)}</div><div className="unit" style={{ textAlign: 'right' }}>{xl}</div></div>;
+}
+/* Trung bình theo thứ trong tuần, bỏ ngày hôm nay vì chưa hết ngày. */
+export const byWeek = (days, get = x => x.s) => { const now = today(), A = WD.map(() => []); for (const x of days) if (x.d !== now) A[new Date(x.d).getUTCDay()].push(get(x)); return [1, 2, 3, 4, 5, 6, 0].map(i => { const L = A[i], v = L.length ? L.reduce((s, x) => s + x, 0) / L.length : 0; return { n: WD[i], v, t: L.length ? `${WD[i]}: ${tr(v)}, trung bình ${L.length} ngày` : `${WD[i]}: chưa có số` }; }); };
+export const cumul = (days, get = x => x.s) => { let s = 0; return days.map(x => { s += get(x); return { d: x.d, v: s, t: tr(s), s: `riêng ngày này ${tr(get(x))}` }; }); };

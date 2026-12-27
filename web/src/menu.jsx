@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Plus } from 'lucide-react';
-import { AddBtn, Badge, CH, COLORS, Card, Check, Dot, Empty, F, Load, Modal, Note, Page, Seg, Stats, Table, api, dec, dm, fromExcel, go, grpOpts, money, nf, norm, pc, qty, say, setGroups, sure, take, toExcel, today, tr, useApi, useForm, useRun, vnd } from './ui.jsx';
+import { AddBtn, Badge, CH, COLORS, Card, Check, Dot, Dots, Empty, F, Load, Modal, Note, Page, Seg, Stats, Table, api, dec, dm, fromExcel, go, grpOpts, money, nf, norm, pc, qty, say, setGroups, sure, take, toExcel, today, tr, useApi, useForm, useRun, vnd } from './ui.jsx';
 import { EditDish } from './sales.jsx';
 
 const T = (a, b) => !b ? '' : a / b > .5 ? 'bad' : a / b > .4 ? 'warn' : 'good';
@@ -64,6 +64,7 @@ export function Engineering() {
   for (const x of L) x.q4 = x.n / N >= cut ? (x.one >= bench ? 'star' : 'plow') : x.one >= bench ? 'puzzle' : 'dog'; const miss = D.rows.filter(x => x.ch === c && x.p == null && x.n > 0).length;
   return <Page title="Phân tích món" act={<Seg v={c} set={setC} opts={grpOpts()} />}><p className="mut" style={{ marginBottom: 14 }}>Từ {dm(D.a)} đến {dm(D.b)}. So các món trong cùng nhóm: món được gọi nhiều hay ít, và lãi gộp mỗi lượt gọi cao hay thấp hơn mức trung bình {vnd(bench)}.</p>
     <div className="grid" style={{ gridTemplateColumns: 'repeat(auto-fit,minmax(230px,1fr))' }}>{Object.entries(Q).map(([k, [t, tone, s]]) => <button key={k} className="card" aria-pressed={f === k} style={{ border: `2px solid ${f === k ? 'var(--ink)' : 'transparent'}`, textAlign: 'left', margin: 0 }} onClick={() => setF(f === k ? '' : k)}><Badge t={tone}>{t}</Badge><div style={{ fontSize: 24, fontWeight: 750 }}>{L.filter(x => x.q4 === k).length} món</div><span className="mut sm">{s}</span></button>)}</div>
+    {L.length > 2 && <Card title="Bản đồ món"><Dots pts={L.map(x => ({ n: x.name, x: x.n, y: x.one, q: x.q4, c: `var(--${Q[x.q4][1]})`, t: `${x.n} lượt gọi, lãi ${nf(x.one)} đ mỗi lượt` }))} on={f ? p => p.q === f : null} cx={cut * N} cy={bench} yl="Lãi gộp mỗi lượt gọi (triệu đồng)" xl="Số lượt gọi trong 30 ngày" corner={['Lãi cao, bán ít', 'Ngôi sao', 'Bán ít, lãi mỏng', 'Bán chạy, lãi mỏng']} /><p className="mut sm">Mỗi chấm là một món. Hai đường gạch là mức chia. Rê chuột hoặc chạm vào chấm để xem tên.</p></Card>}
     {miss > 0 && <Note t="warn">{miss} món trong nhóm chưa có cost nên không xếp loại được.</Note>}
     <Card flush><Table name={'phan-tich-mon-' + c} find={x => x.name} rows={L.filter(x => !f || x.q4 === f).sort((a, b) => b.cm - a.cm)} empty="Không có món nào." cols={[{ h: 'Món', v: x => x.name }, { h: 'Tổng lãi gộp', n: 1, v: x => Math.round(x.cm) }, { h: 'Xếp loại', v: x => Q[x.q4][0], f: x => <Badge t={Q[x.q4][1]}>{Q[x.q4][0]}</Badge> }, { h: 'Lượt gọi', n: 1, v: x => x.n }, { h: 'Lãi mỗi lượt', n: 1, v: x => Math.round(x.one) }, { h: '% cost', n: 1, v: x => x.t ? x.p * x.q / x.t : null, f: x => pc(x.p * x.q, x.t) }]} /></Card></Page>;
 }
