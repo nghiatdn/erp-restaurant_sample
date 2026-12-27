@@ -9,7 +9,7 @@ export async function getKitchen(path, q, db, u) {
     rec: await all(db, 'SELECT * FROM rec'), ings: await all(db, `SELECT id,name,unit,loss,cat${money ? ',price' : ''} FROM ing WHERE COALESCE(off,0)=0 ORDER BY name`) };
   if (path === '/api/orders') {
     const d = q.get('d') || today();
-    return { rows: await all(db, `SELECT i.*,(SELECT COUNT(*) FROM line WHERE inv=i.id) lines${money ? `,(SELECT SUM(l.qty*c.p) FROM line l JOIN (${LIVE}) c ON c.k=l.k WHERE l.inv=i.id) cost,(SELECT SUM(net) FROM line WHERE inv=i.id) net` : ''} FROM inv i WHERE i.day=? ORDER BY i.no DESC LIMIT 400`, d) };
+    return { rows: await all(db, `SELECT i.*,(SELECT COUNT(*) FROM line WHERE inv=i.id) lines,(SELECT GROUP_CONCAT(ch) FROM (SELECT ch FROM line WHERE inv=i.id GROUP BY ch ORDER BY SUM(gross) DESC)) chs${money ? `,(SELECT SUM(l.qty*c.p) FROM line l JOIN (${LIVE}) c ON c.k=l.k WHERE l.inv=i.id) cost,(SELECT SUM(net) FROM line WHERE inv=i.id) net` : ''} FROM inv i WHERE i.day=? ORDER BY i.no DESC LIMIT 400`, d) };
   }
   if (path === '/api/order') {
     const i = await one(db, 'SELECT * FROM inv WHERE id=?', q.get('id') || ''); if (!i) throw new Bad('Không tìm thấy hóa đơn');
